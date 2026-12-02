@@ -8,6 +8,7 @@ HealLane is designed as a focused, independent addon for healers and group-orien
 - Show debuffs and configure smart dispels for supported debuff types.
 - Smart Cast can cast a configured resurrection spell when clicking a dead unit, or a configured buff or dispel when appropriate.
 - Display party and raid health frames with configurable layout, health text, role and raid-target icons, range fading, and optional incoming-heal indicators. The Hover outline color also marks the unit matching your current target.
+- Priest characters get a **Priest** tab to outline units affected by Weakened Soul (spell ID 6788) and show absorbs as a full-height segment appended to the health bar.
 ## Installation
 1. Copy the `HealLane` folder into your WoW `Interface/AddOns` directory.
 2. Make sure `HealLane.toc` is directly inside that folder.
@@ -15,6 +16,7 @@ HealLane is designed as a focused, independent addon for healers and group-orien
 This version supports the WoW Forever v1.60.1.70790 interface (`16001`), as well as interface versions `20506`, `50504`, and `120105`. Legacy and current WoW API differences are handled through compatibility helpers.
 ## Getting started
 - Type `/heallane` or `/hl` to open or close the configuration.
+- When the unit frames are unlocked, drag their **Options** handle to reposition them. They use standard UI movement and can only be moved out of combat because their unit buttons are protected.
 - In **Clicks**, choose a modifier and assign an action to each mouse button. Spell assignments default to max rank; use the adjacent rank menu to choose a specific rank. The optional auto-downrank setting uses the inferred rule that a target can receive a spell rank learned up to 10 levels above their level. It is off by default, only covers spells in the built-in WoW: Forever table, and updates secure click bindings out of combat; unlisted spells keep their configured rank.
 - Use the **Scroll Up** and **Scroll Down** rows in **Clicks** to bind the Role menu to wheel directions and modifiers. Existing Shift+wheel role-menu behavior is preserved by default; wheel rows support the Role menu action only.
 - In **HoTs**, add the spells you want to track.
@@ -23,6 +25,7 @@ This version supports the WoW Forever v1.60.1.70790 interface (`16001`), as well
 - In **Appearance > General**, set distance fade thresholds outdoors. In instances, WoW does not expose exact unit distances; **Instance out-of-range alpha** (default `0.05`) controls the strong fade for out-of-range or unchecked group units.
 - In **Cure**, add dispel spells and select the debuff types each spell can remove.
 - In **Debuffs**, add spell IDs to ignore; ignored auras do not show an icon or affect the bar color.
+- On a Priest, use the **Priest** tab to configure the Weakened Soul outline and the absorb segment on the health bar.
 - Configure the resurrection spell in **Clicks**. Smart Cast is enabled by default and can be changed in **General**. The **General** tab has separate options to hide Blizzard's party frames and raid frames; hiding is deferred during combat lockdown.
 - Type `/hlreset` to reset HealLane settings.
 - If HealLaneMod is enabled, HealLane uses its shared dark UI widgets for configuration. HealLaneMod is optional; without it, HealLane uses Blizzard's standard controls. The integration affects only HealLane's configuration window, not its in-game unit frames.

@@ -29,7 +29,6 @@ function HealLane.GetDispelColor(typeName)
     local f = HealLane.DEBUFF_TYPE_COLORS[typeName] or { r = 1, g = 0, b = 0 }
     return { f.r, f.g, f.b }
 end
-
 local AddAuraSlot, ApplyHoTFlowLayout, BuildDispelSlotOptions, BuildHoTGroupOptions, BuildSingleDispelSlot, InitializeAuraIcon, InitializeAuraIconDuration, InitializeAuraIconTexture
 local function GetNativeAuraSelection()
     local curS = HealLane.S
@@ -171,7 +170,6 @@ local function RetireNativeAuraContainer(btn)
 end
 local function BuildHoTGroup(btn, container, hotEntries)
     local curS = HealLane.S
-
     local sortMethods = _G.AuraContainerSortMethod
     local sortDirections = _G.AuraContainerSortDirection
     if not (sortMethods and sortMethods.AuraInstanceIDOnly
@@ -180,16 +178,13 @@ local function BuildHoTGroup(btn, container, hotEntries)
         RetireNativeAuraContainer(btn)
         return false
     end
-
     if not AuraUtil.IsValidFilterString("HELPFUL|PLAYER") then
         HealLane.WarnNativeAura("filter", "the native aura display rejected the HoT filter.")
         RetireNativeAuraContainer(btn)
         return false
     end
-
     local options = BuildHoTGroupOptions(btn, hotEntries, curS, sortMethods, sortDirections)
     ApplyHoTFlowLayout(container, curS, #hotEntries)
-
     local success, err = pcall(container.AddAuraGroup, container, "heallane-hots", "HELPFUL|PLAYER", options)
     if not success then
         HealLane.WarnNativeAura("hot-group", "could not register the HoT aura group: " .. tostring(err))
@@ -198,7 +193,6 @@ local function BuildHoTGroup(btn, container, hotEntries)
     end
     return true
 end
-
 BuildHoTGroupOptions = function(btn, hotEntries, curS, sortMethods, sortDirections)
     local includeSpellIDs = {}
     for _, entry in ipairs(hotEntries) do
@@ -206,7 +200,6 @@ BuildHoTGroupOptions = function(btn, hotEntries, curS, sortMethods, sortDirectio
             includeSpellIDs[id] = true
         end
     end
-
     return {
         maxFrameCount = #hotEntries,
         candidateFilters = { includeSpellIDs = includeSpellIDs },
@@ -231,7 +224,6 @@ end
 local function BuildDispelSlots(btn, container, dispelTypes, ignoredSpellIDs)
     btn.nativeDispelSlots = {}
     btn.nativeDispelActive = {}
-
     local dispelCount = #dispelTypes
     for i, dispelType in ipairs(dispelTypes) do
         if not BuildSingleDispelSlot(btn, container, i, dispelType, dispelCount, ignoredSpellIDs) then
@@ -244,10 +236,8 @@ end
 BuildSingleDispelSlot = function(btn, container, index, typeName, dispelCount, ignoredSpellIDs)
     local curS = HealLane.S
     local options = BuildDispelSlotOptions(btn, index, typeName, dispelCount, curS, ignoredSpellIDs)
-
     local success = AddAuraSlot(container, "heallane-dispel-" .. typeName, "HARMFUL", options)
     if not success then return false end
-
     return true
 end
 local function EnableNativeAuraContainer(btn, container)
@@ -286,23 +276,19 @@ ApplyHoTFlowLayout = function(container, curS, hotCount)
     local horizontal = anchor:find("RIGHT") and "Left" or "Right"
     local vertical = anchor:find("BOTTOM") and "Up" or "Down"
     local directions = AnchorUtil and AnchorUtil.FlowDirection
-
     if container.SetFlowLayoutAnchorPoint then
         pcall(container.SetFlowLayoutAnchorPoint, container, anchor)
     end
-
     if directions and container.SetFlowLayoutGrowthDirection then
         local primary, secondary = directions[horizontal], directions[vertical]
         if primary ~= nil and secondary ~= nil then
             pcall(container.SetFlowLayoutGrowthDirection, container, primary, secondary)
         end
     end
-
     if container.SetFlowLayoutMaximumLineSize then
         local size = hotCount * curS.hotSize + (hotCount - 1)
         pcall(container.SetFlowLayoutMaximumLineSize, container, size)
     end
-
     if container.SetFlowLayoutPadding then
         pcall(container.SetFlowLayoutPadding, container, 0, 0, 0, 0)
     end
@@ -312,7 +298,6 @@ AddAuraSlot = function(container, key, filter, options)
         HealLane.WarnNativeAura("filter", "the native aura display rejected a filter; combat aura updates are unavailable.")
         return false
     end
-
     local added, slot = pcall(container.AddAuraSlot, container, key, filter, options)
     if not added or not slot then
         HealLane.WarnNativeAura("slot", "could not register an aura filter; combat aura updates are unavailable: "
@@ -321,17 +306,14 @@ AddAuraSlot = function(container, key, filter, options)
     end
     return true, slot
 end
-
 InitializeAuraIcon = function(button, size, position, alpha, onCreated, showDuration)
     button:SetSize(size, size)
     button:ClearAllPoints()
     position(button)
-
     InitializeAuraIconTexture(button)
     if showDuration then
         InitializeAuraIconDuration(button, size)
     end
-
     button:SetAlpha(1)
     if button.healLaneAuraIcon then button.healLaneAuraIcon:SetAlpha(alpha) end
     if button.SetMouseClickEnabled then button:SetMouseClickEnabled(false) end
@@ -341,7 +323,6 @@ end
 InitializeAuraIconTexture = function(button)
     local icon = button.healLaneAuraIcon
     if icon then return icon end
-
     icon = button:CreateTexture(nil, "ARTWORK")
     icon:SetAllPoints(button)
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -352,14 +333,11 @@ InitializeAuraIconTexture = function(button)
 end
 InitializeAuraIconDuration = function(button, size)
     if not button.SetDurationText or button.healLaneDurationText then return end
-
     local durationOptions = CreateHoTDurationOptions()
     if not durationOptions then return end
-
     local durationText = HealLane.CreateFontString(button, nil, "OVERLAY")
     durationText:SetPoint("CENTER", button, "CENTER", 0, 0)
     durationText:SetFont(HealLane.FONT, math.max(7, math.floor(size * 0.55)), "OUTLINE")
-
     local ok, err = pcall(button.SetDurationText, button, durationText, durationOptions)
     if not ok then
         HealLane.WarnNativeAura("duration-format", "could not attach HoT duration text: " .. tostring(err))
@@ -372,7 +350,6 @@ local function CreateNativeAuraContainer(btn)
         HealLane.WarnNativeAura("create", "could not create the combat-safe aura display; combat aura updates are unavailable.")
         return nil
     end
-
     btn.nativeAuraContainer = container
     container:SetAllPoints(btn)
     container:SetFrameLevel(btn:GetFrameLevel() + 8)
@@ -381,14 +358,12 @@ local function CreateNativeAuraContainer(btn)
         and CustomAuraContainerAuraProcessingPolicy.None ~= nil then
         pcall(container.SetAuraProcessingPolicy, container, CustomAuraContainerAuraProcessingPolicy.None)
     end
-
     local bound, bindError = pcall(container.SetUnit, container, btn.unit)
     if not bound then
         HealLane.WarnNativeAura("unit", "could not bind the combat-safe aura display to a unit: " .. tostring(bindError))
         RetireNativeAuraContainer(btn)
         return nil
     end
-
     btn.nativeAuraUnit = btn.unit
     return container
 end
@@ -398,22 +373,17 @@ local function BuildNativeAuraContainer(btn, signature, hotEntries, dispelTypes,
         btn.nativeAuraSignature = signature
         return true
     end
-
     local container = CreateNativeAuraContainer(btn)
     if not container then return false end
-
     if #hotEntries > 0 and not BuildHoTGroup(btn, container, hotEntries) then
         return false
     end
-
     if not BuildDispelSlots(btn, container, dispelTypes, ignoredSpellIDs) then
         return false
     end
-
     if not EnableNativeAuraContainer(btn, container) then
         return false
     end
-
     container:Show()
     btn.nativeAuraSignature = signature
     return true

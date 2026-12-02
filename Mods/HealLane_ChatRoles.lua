@@ -1,13 +1,11 @@
 -- Party chat role icons: puts a small tank / healer / DPS icon before the
 -- sender's name in party (and instance) chat lines.
 local HealLane = HealLane
-
 local ICONS = {
     TANK = "|TInterface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES:14:14:0:0:64:64:0:19:22:41|t",
     HEALER = "|TInterface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES:14:14:0:0:64:64:20:39:1:20|t",
     DAMAGER = "|TInterface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES:14:14:0:0:64:64:20:39:22:41|t",
 }
-
 local function UnitRole(unit)
     if HealLane.IsTank and HealLane.IsTank(unit) then
         return "TANK"
@@ -21,7 +19,6 @@ local function UnitRole(unit)
     end
     return "DAMAGER"
 end
-
 -- Extend RoleOfName to cover raid members (covers raid + BG)
 local function RoleOfName(linkName)
     local units = { "player" }
@@ -44,21 +41,16 @@ local function RoleOfName(linkName)
         end
     end
 end
-
 local function Decorate(text)
     local S = HealLane.S
     if not (S and S.chatRoleIcons) then return text end
     if type(text) ~= "string" or HealLane.IsSecretValue(text) then return text end
-
     local start, _, name = text:find("|Hplayer:([^:|]+)")
     if not start then return text end
-
     local role = RoleOfName(name)
     if not role then return text end
-
     return text:sub(1, start - 1) .. ICONS[role] .. " " .. text:sub(start)
 end
-
 local function HookFrame(frame)
     if not frame or frame.evsRoleIconsHooked then
         return
@@ -73,7 +65,6 @@ local function HookFrame(frame)
         return original(self, text, ...)
     end
 end
-
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:SetScript("OnEvent", function()

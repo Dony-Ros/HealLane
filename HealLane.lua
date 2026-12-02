@@ -122,6 +122,7 @@ local function Init()
     for _, key in ipairs({
         "debuffCurseColor", "debuffPoisonColor", "debuffDiseaseColor", "debuffMagicColor",
         "debuffBleedColor", "aggroColor", "thresholdColor", "barColor", "nearbyColor",
+        "priestWeakenedSoulColor", "priestAbsorbColor",
     }) do
         if type(db[key]) ~= "table" then
             db[key] = HealLane.Copy(HealLane.DEFAULTS[key])
@@ -162,7 +163,6 @@ function HealLane.CreateClickSetSnapshot(db)
         autoDownrank = db.autoDownrank and true or false,
     }
 end
-
 function HealLane.EnsureClickSets()
     local db = HealLane.baseDB or HealLane.S
     if not db then return end
@@ -171,7 +171,6 @@ function HealLane.EnsureClickSets()
     if not db.clickSets["Default"] then db.clickSets["Default"] = HealLane.CreateClickSetSnapshot(db) end
     if not db.clickSets[db.activeClickSet] then db.activeClickSet = "Default" end
 end
-
 function HealLane.ClickSetNames()
     HealLane.EnsureClickSets()
     local db = HealLane.baseDB or HealLane.S
@@ -182,14 +181,12 @@ function HealLane.ClickSetNames()
     table.sort(names)
     return names
 end
-
 function HealLane.SaveActiveClickSet()
     HealLane.EnsureClickSets()
     local db = HealLane.baseDB or HealLane.S
     local source = HealLane.S or db
     db.clickSets[db.activeClickSet] = HealLane.CreateClickSetSnapshot(source)
 end
-
 function HealLane.ApplyClickSet(name)
     name = type(name) == "string" and name:gsub("^%s+", ""):gsub("%s+$", "") or ""
     if name == "" then return false end
@@ -213,7 +210,6 @@ function HealLane.ApplyClickSet(name)
     HealLane.SyncConfig()
     return true
 end
-
 function HealLane.CreateClickSet(name)
     name = type(name) == "string" and name:gsub("^%s+", ""):gsub("%s+$", "") or ""
     if name == "" then return false end
@@ -225,7 +221,6 @@ function HealLane.CreateClickSet(name)
     HealLane.SyncConfig()
     return true
 end
-
 function HealLane.DeleteClickSet(name)
     name = type(name) == "string" and name:gsub("^%s+", ""):gsub("%s+$", "") or ""
     if name == "" or name == "Default" then return false end
@@ -250,7 +245,6 @@ function HealLane.DeleteClickSet(name)
     HealLane.SyncConfig()
     return true
 end
-
 function HealLane.CreateProfileSnapshot(db)
     db = db or HealLane.baseDB or HealLane.S
     if not db then return {} end
@@ -267,13 +261,11 @@ function HealLane.CreateProfileSnapshot(db)
     end
     return snapshot
 end
-
 function HealLane.CreateProfileName(name)
     name = type(name) == "string" and name:gsub("^%s+", ""):gsub("%s+$", "") or ""
     if name == "" then return nil end
     return name
 end
-
 function HealLane.DeepEqual(a, b)
     if type(a) ~= "table" or type(b) ~= "table" then return a == b end
     for key, value in pairs(a) do
@@ -284,14 +276,12 @@ function HealLane.DeepEqual(a, b)
     end
     return true
 end
-
 function HealLane.HasUnsavedProfileChanges()
     if not HealLane.baseDB then return false end
     HealLane.CapturePvpChanges()
     local current = HealLane.CreateProfileSnapshot(HealLane.baseDB)
     return not HealLane.profileBaseline or not HealLane.DeepEqual(current, HealLane.profileBaseline)
 end
-
 function HealLane.SaveProfile(name)
     HealLane.CapturePvpChanges()
     name = HealLane.CreateProfileName(name)
@@ -301,7 +291,6 @@ function HealLane.SaveProfile(name)
     HealLane.profileBaseline = HealLane.Copy(HealLaneProfileDB.profiles[name])
     return true
 end
-
 function HealLane.ApplyProfile(name)
     name = HealLane.CreateProfileName(name)
     if not name or type(HealLaneProfileDB.profiles[name]) ~= "table" then return false end
@@ -328,7 +317,6 @@ function HealLane.ApplyProfile(name)
     HealLane.profileBaseline = HealLane.Copy(HealLaneProfileDB.profiles[name])
     return true
 end
-
 function HealLane.RequestProfileSwitch(name, dropdown, nameEdit, refreshStatus, refreshOptions)
     name = HealLane.CreateProfileName(name)
     if not name or type(HealLaneProfileDB.profiles[name]) ~= "table" then
@@ -340,7 +328,6 @@ function HealLane.RequestProfileSwitch(name, dropdown, nameEdit, refreshStatus, 
         if dropdown then dropdown:SetValue(active) end
         return true
     end
-
     HealLane.AutoSaveActiveProfile()
     if HealLane.ApplyProfile(name) then
         if nameEdit then nameEdit:SetText("") end
@@ -351,7 +338,6 @@ function HealLane.RequestProfileSwitch(name, dropdown, nameEdit, refreshStatus, 
     end
     return false
 end
-
 function HealLane.DeleteProfile(name)
     name = HealLane.CreateProfileName(name)
     if not name or name == "Default" or not HealLaneProfileDB.profiles[name] then return false end
@@ -359,7 +345,6 @@ function HealLane.DeleteProfile(name)
     if HealLane.baseDB.profileName == name then HealLane.ApplyProfile("Default") end
     return true
 end
-
 function HealLane.ProfileNames()
     if type(HealLaneProfileDB) ~= "table" then HealLaneProfileDB = {} end
     if type(HealLaneProfileDB.profiles) ~= "table" then HealLaneProfileDB.profiles = {} end
@@ -376,7 +361,6 @@ function HealLane.ProfileNames()
     table.sort(names)
     return names
 end
-
 function HealLane.AutoSaveActiveProfile()
     if not HealLane.baseDB then return end
     HealLane.CapturePvpChanges()
@@ -386,7 +370,6 @@ function HealLane.AutoSaveActiveProfile()
     HealLaneProfileDB.profiles[name] = HealLane.CreateProfileSnapshot(HealLane.baseDB)
     HealLane.profileBaseline = HealLane.Copy(HealLaneProfileDB.profiles[name])
 end
-
 function HealLane.CapturePvpChanges()
     if not HealLane.activePvpSize or not HealLane.baseDB or type(HealLane.S) ~= "table" then return end
     local size = tostring(HealLane.activePvpSize)
@@ -402,7 +385,6 @@ function HealLane.CapturePvpChanges()
     end
     HealLane.baseDB.pvp[size] = snapshot
 end
-
 function HealLane.ApplyPvpSettings(size)
     size = tostring(size)
     if size ~= "10" and size ~= "25" and size ~= "40" then size = "40" end
@@ -418,7 +400,6 @@ function HealLane.ApplyPvpSettings(size)
     HealLane.ApplyPosition()
     HealLane.ApplyVisuals()
 end
-
 function HealLane.ExitPvpSettings()
     if not HealLane.activePvpSize then return end
     HealLane.CapturePvpChanges()
@@ -429,7 +410,6 @@ function HealLane.ExitPvpSettings()
     HealLane.ApplyPosition()
     HealLane.ApplyVisuals()
 end
-
 function HealLane.SetSetting(key, value)
     if HealLane.activePvpSize and not HealLane.GLOBAL_SETTING_KEYS[key] then
         HealLane.S[key] = HealLane.Copy(value)
@@ -440,7 +420,6 @@ function HealLane.SetSetting(key, value)
     end
     HealLane.AutoSaveActiveProfile()
 end
-
 function HealLane.SetSimulation(count)
     HealLane.simCount = count or 0
     if HealLane.simCount == 0 then
@@ -538,11 +517,6 @@ end
 -- ============================================================
 -- Event frame
 -- ============================================================
-local frame = CreateFrame("Frame")
-frame:RegisterEvent("ADDON_LOADED")
-frame:RegisterEvent("PLAYER_ENTERING_WORLD")
-frame:RegisterEvent("PLAYER_TARGET_CHANGED")
-frame:RegisterEvent("PLAYER_REGEN_ENABLED")
 local roleClearEvents = {
     GROUP_ROSTER_UPDATE = true,
     PARTY_MEMBERS_CHANGED = true,
@@ -561,123 +535,194 @@ local rosterRefreshEvents = {
     PLAYER_ROLES_ASSIGNED = true,
     UNIT_PET = true,
 }
-for _, e in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS",
-    "ZONE_CHANGED_NEW_AREA", "LFG_UPDATE", "LFG_ROLE_CHECK_SHOW", "LFG_ROLE_CHECK_HIDE", "LFG_ROLE_CHECK_ROLE_CHOSEN",
-    "LFG_PROPOSAL_SHOW", "PLAYER_ROLES_ASSIGNED", "LFG_PROPOSAL_UPDATE", "LFG_PROPOSAL_SUCCEEDED", "ROLE_CHANGED_INFORM",
-    "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "SPELL_TEXT_UPDATE", "UNIT_LEVEL", "PLAYER_LEVEL_UP",
-    "UNIT_HEALTH", "UNIT_HEALTH_FREQUENT", "UNIT_MAXHEALTH", "UNIT_FLAGS", "UNIT_CONNECTION",
-    "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE",
-    "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_DELAYED", "RAID_TARGET_UPDATE", "UNIT_PET" }) do
-    pcall(frame.RegisterEvent, frame, e)
+local frame = CreateFrame("Frame")
+HealLane.Events = HealLane.Events or {}
+local registeredEvents = {}
+local function RegisterFrameEvent(eventName)
+    if registeredEvents[eventName] then return true end
+    local ok, err = pcall(frame.RegisterEvent, frame, eventName)
+    if ok then
+        registeredEvents[eventName] = true
+        return true
+    end
+    return false, err
 end
-frame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
-    local db = HealLane.S
-    if event == "ADDON_LOADED" then
-        if arg1 == "HealLane" then Init() end
-    elseif event == "PLAYER_REGEN_ENABLED" then
-        if HealLane.pending then
-            HealLane.Refresh()
-        else
-            HealLane.ApplyVisuals()
-        end
-    elseif event == "PLAYER_TARGET_CHANGED" then
-        for _, btn in pairs(HealLane.buttons) do
-            if btn.unit == "target" then
-                btn.nh = 0
-                btn.trackedHots = nil
-                btn.incoming = nil
-                btn.incomingSpell = nil
-                btn.incomingEnd = nil
-            end
-        end
-        if HealLane.UpdateTargetOutline then HealLane.UpdateTargetOutline() end
-        if db and not InCombatLockdown() then HealLane.Refresh() end
-    elseif event == "UNIT_HEALTH" or event == "UNIT_HEALTH_FREQUENT"
-        or event == "UNIT_MAXHEALTH" or event == "UNIT_FLAGS" or event == "UNIT_CONNECTION"
-        or event == "UNIT_THREAT_SITUATION_UPDATE" or event == "UNIT_THREAT_LIST_UPDATE" then
-        if db and type(arg1) == "string" then
-            for _, btn in pairs(HealLane.buttons) do
-                if btn.unit and btn:IsShown() then
-                    local matches = UnitIsUnit(btn.unit, arg1)
-                    if not HealLane.IsSecretValue(matches) and matches then
-                        HealLane.UpdateButton(btn)
-                    end
-                end
-            end
-        end
-    elseif event == "UNIT_SPELLCAST_SENT" then
-        if not db or not db.showIncoming then return end
-        if arg1 == "player" then
-            local clickTarget = HealLane.pendingClickTarget
-            local targetUnit = clickTarget and GetTime() - clickTarget.time <= 2 and clickTarget.unit
-            HealLane.pendingClickTarget = nil
-            if type(arg4) == "number" then
-                HealLane.pendingCast = {
-                    spell = HealLane.SpellNameFromCastEvent(arg2, arg4),
-                    target = arg2,
-                    targetUnit = targetUnit,
-                }
-            else
-                HealLane.pendingCast = { spell = arg2, target = arg4, targetUnit = targetUnit }
-            end
-        else
-            HealLane.pendingCast = nil
-        end
-    elseif event == "UNIT_SPELLCAST_START" then
-        if not db or not db.showIncoming then return end
-        if arg1 == "player" then HealLane.StartIncoming(HealLane.SpellNameFromCastEvent(arg2, arg3)) end
-    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
-        if not db or not db.showIncoming or arg1 ~= "player" then return end
-        local spell = HealLane.SpellNameFromCastEvent(arg2, arg3)
-        local pendingCast = HealLane.pendingCast
-        if pendingCast and pendingCast.spell == spell then
-            HealLane.TrackHotCast(pendingCast.target, spell, pendingCast.targetUnit)
-        end
-    elseif event == "UNIT_SPELLCAST_DELAYED" then
-        if not db or not db.showIncoming then return end
-        if arg1 == "player" then
-            local _, _, _, _, _, endTime = UnitCastingInfo("player")
-            local spell = HealLane.SpellNameFromCastEvent(arg2, arg3)
-            for _, btn in pairs(HealLane.buttons) do
-                if btn.incomingSpell == spell and endTime then btn.incomingEnd = endTime / 1000 end
-            end
-        end
-    elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
-        if not db or not db.showIncoming then return end
-        if arg1 == "player" then
-            HealLane.ClearIncoming(HealLane.SpellNameFromCastEvent(arg2, arg3))
-            HealLane.pendingCast = nil
-        end
-    elseif event == "SPELLS_CHANGED" or event == "LEARNED_SPELL_IN_TAB" or event == "SPELL_TEXT_UPDATE" then
-        if db then HealLane.ScanSpells() end
-    elseif event == "RAID_TARGET_UPDATE" then
-        HealLane.QueueUpdateUnitRaidIcons()
+for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_ENABLED" }) do
+    local registered, err = RegisterFrameEvent(event)
+    if not registered then
+        error("HealLane could not register event " .. event .. ": " .. tostring(err))
+    end
+end
+for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "ZONE_CHANGED",
+    "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "LFG_UPDATE", "LFG_ROLE_CHECK_SHOW", "LFG_ROLE_CHECK_HIDE",
+    "LFG_ROLE_CHECK_ROLE_CHOSEN", "LFG_PROPOSAL_SHOW", "PLAYER_ROLES_ASSIGNED", "LFG_PROPOSAL_UPDATE",
+    "LFG_PROPOSAL_SUCCEEDED", "ROLE_CHANGED_INFORM", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB",
+    "SPELL_TEXT_UPDATE", "UNIT_LEVEL", "PLAYER_LEVEL_UP", "UNIT_HEALTH", "UNIT_HEALTH_FREQUENT",
+    "UNIT_MAXHEALTH", "UNIT_FLAGS", "UNIT_CONNECTION", "UNIT_THREAT_SITUATION_UPDATE",
+    "UNIT_THREAT_LIST_UPDATE", "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED",
+    "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_DELAYED",
+    "RAID_TARGET_UPDATE", "UNIT_PET", "UNIT_AURA", "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_PREDICTION" }) do
+    RegisterFrameEvent(event)
+end
+function HealLane.RegisterEvent(eventName, callback)
+    assert(type(eventName) == "string" and eventName ~= "", "HealLane.RegisterEvent requires an event name")
+    assert(type(callback) == "function", "HealLane.RegisterEvent requires a callback")
+    local callbacks = HealLane.Events[eventName]
+    if not callbacks then
+        local registered, err = RegisterFrameEvent(eventName)
+        if not registered then return false, err end
+        callbacks = {}
+        HealLane.Events[eventName] = callbacks
+    end
+    callbacks[#callbacks + 1] = callback
+    return true
+end
+function HealLane.ADDON_LOADED(addonName)
+    if addonName == "HealLane" then Init() end
+end
+function HealLane.PLAYER_REGEN_ENABLED()
+    if HealLane.pending then
+        HealLane.Refresh()
     else
-        if rosterRefreshEvents[event] or event == "ZONE_CHANGED" or event == "ZONE_CHANGED_INDOORS"
-            or event == "ZONE_CHANGED_NEW_AREA" then
-            HealLane.MarkOrderDirty()
+        HealLane.ApplyVisuals()
+    end
+end
+function HealLane.PLAYER_TARGET_CHANGED()
+    local db = HealLane.S
+    for _, btn in pairs(HealLane.buttons) do
+        if btn.unit == "target" then
+            btn.nh = 0
+            btn.trackedHots = nil
+            btn.incoming = nil
+            btn.incomingSpell = nil
+            btn.incomingEnd = nil
         end
-        if db and roleClearEvents[event] and HealLane.NumRaid() == 0 and HealLane.NumParty() == 0 then
-            db.roleOverrides = {}
+    end
+    if HealLane.UpdateTargetOutline then HealLane.UpdateTargetOutline() end
+    if db and not InCombatLockdown() then HealLane.Refresh() end
+end
+function HealLane.UpdateUnitButtons(unit)
+    if type(unit) ~= "string" then return end
+    for _, btn in pairs(HealLane.buttons) do
+        if btn.unit and btn:IsShown() then
+            local matches = UnitIsUnit(btn.unit, unit)
+            if not HealLane.IsSecretValue(matches) and matches then
+                HealLane.UpdateButton(btn)
+            end
         end
-        if (event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA"
-            or event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED"
-            or event == "RAID_ROSTER_UPDATE") and db then
-            HealLane.UpdatePvpContext()
-        end
-        if event == "PLAYER_ENTERING_WORLD" and db then
-            HealLane.ScanSpells()
-            HealLane.Refresh()
-        end
-        if rosterRefreshEvents[event] then
-            rosterRefreshRemaining = 0.3
+    end
+end
+function HealLane.UNIT_HEALTH(unit)
+    if HealLane.S then HealLane.UpdateUnitButtons(unit) end
+end
+HealLane.UNIT_HEALTH_FREQUENT = HealLane.UNIT_HEALTH
+HealLane.UNIT_MAXHEALTH = HealLane.UNIT_HEALTH
+HealLane.UNIT_FLAGS = HealLane.UNIT_HEALTH
+HealLane.UNIT_CONNECTION = HealLane.UNIT_HEALTH
+HealLane.UNIT_THREAT_SITUATION_UPDATE = HealLane.UNIT_HEALTH
+HealLane.UNIT_THREAT_LIST_UPDATE = HealLane.UNIT_HEALTH
+function HealLane.UNIT_SPELLCAST_SENT(unit, target, castGUID, spellID)
+    local db = HealLane.S
+    if not db or not db.showIncoming then return end
+    if unit == "player" then
+        local clickTarget = HealLane.pendingClickTarget
+        local targetUnit = clickTarget and GetTime() - clickTarget.time <= 2 and clickTarget.unit
+        HealLane.pendingClickTarget = nil
+        if type(spellID) == "number" then
+            HealLane.pendingCast = {
+                spell = HealLane.SpellNameFromCastEvent(target, spellID),
+                target = target,
+                targetUnit = targetUnit,
+            }
         else
-            HealLane.Refresh()
+            HealLane.pendingCast = { spell = target, target = spellID, targetUnit = targetUnit }
+        end
+    else
+        HealLane.pendingCast = nil
+    end
+end
+function HealLane.UNIT_SPELLCAST_START(unit, castGUID, spellID)
+    if HealLane.S and HealLane.S.showIncoming and unit == "player" then
+        HealLane.StartIncoming(HealLane.SpellNameFromCastEvent(castGUID, spellID))
+    end
+end
+function HealLane.UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
+    local db = HealLane.S
+    if not db or not db.showIncoming or unit ~= "player" then return end
+    local spell = HealLane.SpellNameFromCastEvent(castGUID, spellID)
+    local pendingCast = HealLane.pendingCast
+    if pendingCast and pendingCast.spell == spell then
+        HealLane.TrackHotCast(pendingCast.target, spell, pendingCast.targetUnit)
+    end
+end
+function HealLane.UNIT_SPELLCAST_DELAYED(unit, castGUID, spellID)
+    if not HealLane.S or not HealLane.S.showIncoming or unit ~= "player" then return end
+    local _, _, _, _, _, endTime = UnitCastingInfo("player")
+    local spell = HealLane.SpellNameFromCastEvent(castGUID, spellID)
+    for _, btn in pairs(HealLane.buttons) do
+        if btn.incomingSpell == spell and endTime then btn.incomingEnd = endTime / 1000 end
+    end
+end
+function HealLane.ClearPendingIncoming(unit, castGUID, spellID)
+    if not HealLane.S or not HealLane.S.showIncoming or unit ~= "player" then return end
+    HealLane.ClearIncoming(HealLane.SpellNameFromCastEvent(castGUID, spellID))
+    HealLane.pendingCast = nil
+end
+HealLane.UNIT_SPELLCAST_STOP = HealLane.ClearPendingIncoming
+HealLane.UNIT_SPELLCAST_FAILED = HealLane.ClearPendingIncoming
+HealLane.UNIT_SPELLCAST_INTERRUPTED = HealLane.ClearPendingIncoming
+function HealLane.SPELLS_CHANGED()
+    if HealLane.S then HealLane.ScanSpells() end
+end
+HealLane.LEARNED_SPELL_IN_TAB = HealLane.SPELLS_CHANGED
+HealLane.SPELL_TEXT_UPDATE = HealLane.SPELLS_CHANGED
+function HealLane.RAID_TARGET_UPDATE()
+    HealLane.QueueUpdateUnitRaidIcons()
+end
+function HealLane.DEFAULT_EVENT(event)
+    if event == "UNIT_AURA" or event == "UNIT_ABSORB_AMOUNT_CHANGED"
+        or event == "UNIT_HEAL_PREDICTION" then
+        return
+    end
+    local db = HealLane.S
+    if rosterRefreshEvents[event] or event == "ZONE_CHANGED" or event == "ZONE_CHANGED_INDOORS"
+        or event == "ZONE_CHANGED_NEW_AREA" then
+        HealLane.MarkOrderDirty()
+    end
+    if db and roleClearEvents[event] and HealLane.NumRaid() == 0 and HealLane.NumParty() == 0 then
+        db.roleOverrides = {}
+    end
+    if (event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA"
+        or event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED"
+        or event == "RAID_ROSTER_UPDATE") and db then
+        HealLane.UpdatePvpContext()
+    end
+    if event == "PLAYER_ENTERING_WORLD" and db then
+        HealLane.ScanSpells()
+        HealLane.Refresh()
+    end
+    if rosterRefreshEvents[event] then
+        rosterRefreshRemaining = 0.3
+    else
+        HealLane.Refresh()
+    end
+end
+frame:SetScript("OnEvent", function(_, event, ...)
+    local handler = HealLane[event]
+    if handler then
+        handler(...)
+    else
+        HealLane.DEFAULT_EVENT(event, ...)
+    end
+    local callbacks = HealLane.Events[event]
+    if callbacks then
+        local callbackCount = #callbacks
+        for index = 1, callbackCount do
+            callbacks[index](...)
         end
     end
 end)
 frame:SetScript("OnUpdate", OnUpdate)
-
 function HealLane.UpdatePvpContext()
     local inInstance, instanceType = IsInInstance()
     if inInstance and instanceType == "pvp" then

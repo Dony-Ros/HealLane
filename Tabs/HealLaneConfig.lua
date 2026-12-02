@@ -28,8 +28,6 @@ local function CreateScrollablePage(parent, contentHeight)
     end)
     return scroll, content
 end
-local function Layout() HealLane.Refresh() end
-local function Visuals() HealLane.ApplyVisuals() end
 local function Sync()
     for _, fn in ipairs(widgets) do fn() end
 end
@@ -292,301 +290,25 @@ local function Section(page, title, y, h, x, w)
     return c
 end
 -- Expose to the other config files
-HealLane.ConfigHelpers = { Backdrop = CreateBackdropFrame, Name = Name, AddCheck = AddCheck, AddSlider = AddSlider, AddButton = AddButton, AddColor = AddColor, AddDropdown = AddDropdown, OpenPicker = OpenPicker, Label = Label, Note = Note, Tooltip = Tooltip, Field = Field, Section = Section, WrapText = function(fontString, width) return HealLane.ConfigUI:WrapText(fontString, width) end }
--- GENERAL TAB
-local function BuildGeneralOptions(page)
-    local H = HealLane.ConfigHelpers
-    local L, R = 8, 235
-
-    local frameBox = Section(page, "Frame", -4, 116)
-    H.AddCheck(frameBox, "Lock frame", L, -26, "locked", Layout)
-    H.AddCheck(frameBox, "Show player", L, -54, "showPlayer", Layout)
-    H.AddCheck(frameBox, "Hide when solo (locked only)", L, -82, "hideSolo", Layout)
-    H.AddCheck(frameBox, "Show pets", R, -54, "showPets", Layout)
-    H.AddCheck(frameBox, "Show temporary target frame", R, -82, "showTempTarget", Layout)
-
-    local displayBox = Section(page, "Display", -128, 126)
-    H.AddCheck(displayBox, "Debuff outline", L, -26, "debuffBorder", Visuals)
-    H.AddCheck(displayBox, "Unit tooltip on hover", R, -26, "showTooltip", Visuals)
-    H.AddColor(displayBox, "Hover outline", R + 8, -58, "hoverColor", Visuals)
-    local behaviorBox = Section(page, "Behavior", -262, 150)
-    H.AddCheck(behaviorBox, "Enable Smart Cast (Dispel/Ress)", L, -26, "smartCast", Visuals)
-    H.AddCheck(behaviorBox, "Hide Blizzard party frames", L, -54, "hideBlizzardPartyFrames", HealLane.SetBlizzardPartyFramesHidden)
-    H.AddCheck(behaviorBox, "Hide Blizzard raid frames", L, -82, "hideBlizzardRaidFrames", HealLane.SetBlizzardRaidFramesHidden)
-    H.Label(behaviorBox, "Simulation", 14, -120)
-    H.AddDropdown(behaviorBox, 95, -112, 120, {
-        { 0, "Off" }, { 5, "Party (5)" }, { 10, "Raid (10)" }, { 25, "Raid (25)" }, { 40, "Raid (40)" },
-    }, function() return HealLane.simCount or 0 end, function(v) HealLane.SetSimulation(v) end)
-
-    H.AddButton(page, "Reset position", 0, 0, 140, function() HealLane.ResetPosition() end, "BOTTOMLEFT", nil, 15, 15)
-    H.AddButton(page, "Reset all settings", 0, 0, 160, function() HealLane.ResetAll() Sync() end, "BOTTOMRIGHT", nil, -15, 15)
-end
-local function BuildGeneralFont(page)
-    local H = HealLane.ConfigHelpers
-    local textBox = Section(page, "Shared text defaults", -4, 210)
-    H.Label(textBox, "Font", 20, -38)
-    H.AddDropdown(textBox, 54, -30, 165, {
-        { "Fonts\\FRIZQT__.TTF", "Friz Quadrata" },
-        { "Fonts\\ARIALN.TTF", "Arial Narrow" },
-        { "Fonts\\MORPHEUS.TTF", "Morpheus" },
-        { "Fonts\\SKURRI.TTF", "Skurri" },
-    }, function() return S.fontFace or HealLane.DEFAULTS.fontFace end, function(value)
-        S.fontFace = value
-        HealLane.ApplyVisuals()
-    end)
-    H.Label(textBox, "Outline", 250, -38)
-    H.AddDropdown(textBox, 294, -30, 145, {
-        { "", "None" },
-        { "OUTLINE", "Outline" },
-        { "THICKOUTLINE", "Thick outline" },
-    }, function() return S.fontOutline or HealLane.DEFAULTS.fontOutline end, function(value)
-        S.fontOutline = value
-        HealLane.ApplyVisuals()
-    end)
-    H.AddSlider(textBox, "Default text size", 20, -86, "fontSize", 6, 16, 1, HealLane.ApplyVisuals)
-    H.AddCheck(textBox, "Shared shadow", 250, -90, "fontShadow", HealLane.ApplyVisuals)
-    H.AddCheck(textBox, "Monochrome", 250, -118, "fontMonochrome", HealLane.ApplyVisuals)
-    H.AddColor(textBox, "Shadow color", 20, -118, "fontShadowColor", HealLane.ApplyVisuals)
-    H.AddSlider(textBox, "Shadow X", 250, -146, "fontShadowOffsetX", -3, 3, 1, HealLane.ApplyVisuals)
-    H.AddSlider(textBox, "Shadow Y", 250, -174, "fontShadowOffsetY", -3, 3, 1, HealLane.ApplyVisuals)
-
-    local nameBox = Section(page, "Unit name", -220, 250)
-    H.Label(nameBox, "Name font", 20, -38)
-    H.AddDropdown(nameBox, 94, -30, 145, {
-        { "inherit", "Inherit text font" },
-        { "Fonts\\FRIZQT__.TTF", "Friz Quadrata" },
-        { "Fonts\\ARIALN.TTF", "Arial Narrow" },
-        { "Fonts\\MORPHEUS.TTF", "Morpheus" },
-        { "Fonts\\SKURRI.TTF", "Skurri" },
-    }, function() return (S.nameFontFace and S.nameFontFace ~= "") and S.nameFontFace or "inherit" end, function(value)
-        S.nameFontFace = value == "inherit" and "" or value
-        HealLane.ApplyVisuals()
-    end)
-    H.Label(nameBox, "Name outline", 250, -38)
-    H.AddDropdown(nameBox, 336, -30, 104, {
-        { "inherit", "Inherit" }, { "", "None" }, { "OUTLINE", "Outline" }, { "THICKOUTLINE", "Thick" },
-    }, function() return S.nameFontOutline or "inherit" end, function(value)
-        S.nameFontOutline = value
-        HealLane.ApplyVisuals()
-    end)
-    H.AddSlider(nameBox, "Name size (0 inherits)", 20, -86, "nameFontSize", 0, 16, 1, HealLane.ApplyVisuals)
-    H.Field(nameBox, "Alignment", 250, -78, 145, {
-        { "LEFT", "Left" }, { "CENTER", "Center" }, { "RIGHT", "Right" },
-    }, function() return S.nameJustifyH or "CENTER" end, function(value)
-        S.nameJustifyH = value
-        HealLane.ApplyVisuals()
-    end)
-    H.Field(nameBox, "Name color", 20, -130, 145, {
-        { "class", "Class color" }, { "custom", "Custom color" }, { "white", "White" },
-    }, function() return S.nameColorMode or "class" end, function(value)
-        S.nameColorMode = value
-        HealLane.ApplyVisuals()
-    end)
-    H.AddColor(nameBox, "Custom name color", 250, -122, "nameColor", HealLane.ApplyVisuals)
-    H.Field(nameBox, "Shadow", 20, -178, 145, {
-        { "inherit", "Inherit shared" }, { "enable", "Enabled" }, { "disable", "Disabled" },
-    }, function()
-        if S.nameShadow == true then return "enable" end
-        if S.nameShadow == false then return "disable" end
-        return S.nameShadow or "inherit"
-    end, function(value)
-        S.nameShadow = value
-        HealLane.ApplyVisuals()
-    end)
-    H.AddColor(nameBox, "Shadow color", 250, -174, "nameShadowColor", HealLane.ApplyVisuals)
-    local healthBox = Section(page, "Health text", -450, 196)
-    H.Label(healthBox, "Font", 20, -38)
-    H.AddDropdown(healthBox, 54, -30, 185, {
-        { "inherit", "Inherit shared font" },
-        { "Fonts\FRIZQT__.TTF", "Friz Quadrata" },
-        { "Fonts\ARIALN.TTF", "Arial Narrow" },
-        { "Fonts\MORPHEUS.TTF", "Morpheus" },
-        { "Fonts\SKURRI.TTF", "Skurri" },
-    }, function() return (S.healthFontFace and S.healthFontFace ~= "") and S.healthFontFace or "inherit" end, function(value)
-        S.healthFontFace = value == "inherit" and "" or value
-        HealLane.ApplyVisuals()
-    end)
-    H.Label(healthBox, "Outline", 250, -38)
-    H.AddDropdown(healthBox, 294, -30, 145, {
-        { "inherit", "Inherit" }, { "", "None" }, { "OUTLINE", "Outline" }, { "THICKOUTLINE", "Thick" },
-    }, function() return S.healthFontOutline or "inherit" end, function(value)
-        S.healthFontOutline = value
-        HealLane.ApplyVisuals()
-    end)
-    H.AddSlider(healthBox, "Size (0 inherits)", 20, -86, "healthFontSize", 0, 16, 1, HealLane.ApplyVisuals)
-    H.Field(healthBox, "Shadow", 250, -78, 145, {
-        { "inherit", "Inherit shared" }, { "enable", "Enabled" }, { "disable", "Disabled" },
-    }, function()
-        if S.healthShadow == true then return "enable" end
-        if S.healthShadow == false then return "disable" end
-        return S.healthShadow or "inherit"
-    end, function(value)
-        S.healthShadow = value
-        HealLane.ApplyVisuals()
-    end)
-    H.Field(healthBox, "Display", 20, -130, 145, {
-        { "none", "None" }, { "max", "Max health" }, { "missing", "Missing health" }, { "current", "Current health" }, { "percent", "Percent" },
-    }, function() return S.hpMode or "none" end, function(value)
-        S.hpMode = value
-        HealLane.ApplyVisuals()
-    end)
-    H.Field(healthBox, "Color", 250, -130, 145, {
-        { "white", "White" }, { "custom", "Custom color" },
-    }, function() return S.healthTextColorMode or "white" end, function(value)
-        S.healthTextColorMode = value
-        HealLane.ApplyVisuals()
-    end)
-    H.AddColor(healthBox, "Shadow color", 20, -174, "healthShadowColor", HealLane.ApplyVisuals)
-    H.AddColor(healthBox, "Custom color", 250, -174, "healthTextColor", HealLane.ApplyVisuals)
-
-    H.Tooltip(textBox.titleButton, "Shared values are inherited by Unit Name and Health Text until their own override is selected.")
-end
-local function BuildGeneral(page)
-    local labels = { "Options", "Font" }
-    local builders = { BuildGeneralOptions, BuildGeneralFont }
-    local pages, tabs = {}, {}
-
-    local function Select(index)
-        for i, subPage in ipairs(pages) do
-            if i == index then
-                subPage:Show()
-            else
-                subPage:Hide()
-            end
-            HealLane.ConfigUI:SetTabSelected(tabs[i], i == index)
-        end
-    end
-
-    for i, build in ipairs(builders) do
-        local index = i
-        local tab = HealLane.ConfigUI:CreateTabButton(page, labels[i], 76, 22, function()
-            Select(index)
-        end)
-        tab:SetPoint("TOPLEFT", 20 + (i - 1) * 78, -5)
-        tabs[i] = tab
-
-        local subHolder = CreateFrame("Frame", nil, page)
-        subHolder:SetPoint("TOPLEFT", 0, -30)
-        subHolder:SetPoint("BOTTOMRIGHT", 0, 0)
-        subHolder:Hide()
-        pages[i] = subHolder
-        local _, subPage = CreateScrollablePage(subHolder, i == 2 and 680 or 700)
-        build(subPage)
-    end
-    Select(1)
-end
-local function BuildHots(page)
-    local H = HealLane.ConfigHelpers
-    local MAXROWS = 16
-    local rows = {}
-    local List
-    H.AddButton(page, "Pick spell...", 25, -8, 140, function()
-        H.OpenPicker(false, "Add HoT", function(e)
-            local count = 0 for _ in pairs(S.hots) do count = count + 1 end
-            if count >= MAXROWS and not S.hots[e.name] then
-                DEFAULT_CHAT_FRAME:AddMessage("HealLane: HoT list is full (" .. MAXROWS .. ")") return
-            end
-            S.hots[e.name] = true
-            List()
-            HealLane.ApplyVisuals()
-        end)
-    end)
-    local spellInput = CreateFrame("EditBox", Name(), page, "InputBoxTemplate")
-    HealLane.ConfigUI:StyleEditBox(spellInput)
-    spellInput:SetAutoFocus(false)
-    spellInput:SetWidth(125)
-    spellInput:SetHeight(20)
-    spellInput:SetMaxLetters(80)
-    spellInput:SetPoint("TOPLEFT", 178, -10)
-    spellInput:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    local function AddSpell(value)
-        local query = Trim(value)
-        if query == "" then return end
-        local spellName = HealLane.GetSpellInfo(tonumber(query) or query)
-        if not spellName or spellName == "" then
-            DEFAULT_CHAT_FRAME:AddMessage("HealLane: Spell not found. Enter a valid spell name or ID.")
-            return
-        end
-        local count = 0
-        for _ in pairs(S.hots) do count = count + 1 end
-        if count >= MAXROWS and not S.hots[spellName] then
-            DEFAULT_CHAT_FRAME:AddMessage("HealLane: HoT list is full (" .. MAXROWS .. ")")
-            return
-        end
-        S.hots[spellName] = true
-        spellInput:SetText("")
-        spellInput:ClearFocus()
-        List()
-        HealLane.ApplyVisuals()
-    end
-    spellInput:SetScript("OnEnterPressed", function(self) AddSpell(self:GetText()) end)
-    H.AddButton(page, "Add name/ID", 315, -8, 105, function() AddSpell(spellInput:GetText()) end)
-    for i = 1, MAXROWS do
-        local row = CreateFrame("Frame", nil, page)
-        row:SetWidth(370) row:SetHeight(20) row:SetPoint("TOPLEFT", 25, -42 - (i - 1) * 22)
-        row.icon = row:CreateTexture(nil, "ARTWORK") row.icon:SetWidth(18) row.icon:SetHeight(18) row.icon:SetPoint("LEFT", 0, 0)
-        row.text = HealLane.CreateFontString(row, nil, "OVERLAY", "GameFontHighlight") row.text:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
-        HealLane.ConfigUI:StyleText(row.text)
-        row.remove = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
-        HealLane.ConfigUI:StyleButton(row.remove)
-        row.remove:SetWidth(22) row.remove:SetHeight(20) row.remove:SetPoint("RIGHT", -5, 0) row.remove:SetText("X")
-        row.remove:SetScript("OnClick", function()
-            S.hots[row.spell] = nil
-            List()
-            HealLane.ApplyVisuals()
-        end)
-        rows[i] = row
-    end
-    List = function()
-        local names = {}
-        for n in pairs(S.hots) do names[#names + 1] = n end
-        table.sort(names)
-        for i, row in ipairs(rows) do
-            local n = names[i]
-            if n then row.spell = n row.text:SetText(n) row.icon:SetTexture(HealLane.GetSpellTexture(n)) row:Show()
-            else row:Hide() end
-        end
-    end
-    widgets[#widgets + 1] = List
-end
--- Replace the Select() function
-local subPages, subTabs = {}, {}
-local function SelectSub(index)
-    for i, p in ipairs(subPages) do
-        if i == index then
-            p:Show()
-        else
-            p:Hide()
-        end
-        HealLane.ConfigUI:SetTabSelected(subTabs[i], i == index)
-    end
-end
-local function BuildAppearanceParent(page)
-    local subBuilders = { 
-        HealLane.BuildAppGeneral, 
-        HealLane.BuildAppHealing, 
-        HealLane.BuildAppBars, 
-        HealLane.BuildAppIcons, 
-        HealLane.BuildAppSorting,
-    }
-    local subLabels = { "General", "Healing", "Bars", "Icons", "Sorting" }
-    for i, build in ipairs(subBuilders) do
-        local index = i
-        local tab = HealLane.ConfigUI:CreateTabButton(page, subLabels[i], 74, 22, function()
-            SelectSub(index)
-        end)
-        tab:SetPoint("TOPLEFT", 20 + (i - 1) * 76, -5)
-        subTabs[index] = tab
-        local subHolder = CreateFrame("Frame", nil, page)
-        subHolder:SetPoint("TOPLEFT", 0, -30)
-        subHolder:SetPoint("BOTTOMRIGHT", 0, 0)
-        subHolder:Hide()
-        subPages[index] = subHolder
-        local _, subPage = CreateScrollablePage(subHolder, 700)
-        build(subPage)
-    end
-    SelectSub(1)
-end
+HealLane.ConfigHelpers = {
+    Backdrop = CreateBackdropFrame,
+    Name = Name,
+    AddCheck = AddCheck,
+    AddSlider = AddSlider,
+    AddButton = AddButton,
+    AddColor = AddColor,
+    AddDropdown = AddDropdown,
+    OpenPicker = OpenPicker,
+    Label = Label,
+    Note = Note,
+    Tooltip = Tooltip,
+    Field = Field,
+    Section = Section,
+    CreateScrollablePage = CreateScrollablePage,
+    GetSettings = function() return S end,
+    Trim = Trim,
+    WrapText = function(fontString, width) return HealLane.ConfigUI:WrapText(fontString, width) end,
+}
 local function Select(index)
     for i, p in ipairs(pages) do
         if i == index then
@@ -618,8 +340,12 @@ local function Build()
     close:SetPoint("TOPRIGHT", -6, -6)
     tinsert(UISpecialFrames, "HealLaneConfigFrame")
     -- Main Tabs
-    local builders = { BuildGeneral, BuildAppearanceParent, HealLane.BuildClicksTab, BuildHots, HealLane.BuildCureTab, HealLane.BuildDebuffsTab, HealLane.BuildBuffsTab, HealLane.BuildModsTab, HealLane.BuildProfilesTab }
+    local builders = { HealLane.BuildGeneralTab, HealLane.BuildAppearanceTab, HealLane.BuildClicksTab, HealLane.BuildHotsTab, HealLane.BuildCureTab, HealLane.BuildDebuffsTab, HealLane.BuildBuffsTab, HealLane.BuildModsTab, HealLane.BuildProfilesTab }
     local labels = { "General", "Appearance", "Clicks", "HoTs", "Cure", "Debuffs", "Buffs", "Mods", "Profiles" }
+    if HealLane.IsPriest and HealLane.IsPriest() and type(HealLane.BuildPriestTab) == "function" then
+        table.insert(builders, 8, HealLane.BuildPriestTab)
+        table.insert(labels, 8, "Priest")
+    end
     local TABS_PER_ROW = 7
     for i, build in ipairs(builders) do
         local index = i

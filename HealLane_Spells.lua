@@ -39,7 +39,6 @@ local function HotInfo(spell)
     local cached = hotInfoCache[spell]
     if cached then return cached.rate, cached.duration end
     if InCombatLockdown and InCombatLockdown() then return 0, 0 end
-
     local rate, duration = 0, 0
     local entry = FindSpell(spell)
     if entry then
@@ -146,7 +145,6 @@ function HealLane.LearnHotID(name, spellID)
     ids[spellID] = true
     return true
 end
-
 HealLane.FindSpell = FindSpell
 HealLane.HealAmount = HealAmount
 HealLane.HotRate = HotRate
@@ -311,7 +309,6 @@ local function FindButtonForTarget(target, targetUnit)
             return btn
         end
     end
-
     local nameMatches = {}
     for _, btn in pairs(HealLane.buttons) do
         if btn.unit and not btn.sim then
@@ -338,7 +335,6 @@ function HealLane.TrackHotCast(target, spell, targetUnit)
     if rate <= 0 or duration <= 0 then return end
     local btn = FindButtonForTarget(target, targetUnit)
     if not btn then return end
-
     btn.trackedHots = btn.trackedHots or {}
     btn.trackedHots[spell] = {
         rate = rate,

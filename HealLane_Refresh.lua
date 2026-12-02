@@ -119,13 +119,15 @@ function HealLane.UpdateButton(btn)
     else
         btn.aggro:Hide()
     end
+    if HealLane.Visuals and HealLane.Visuals.UnitFrameUpdated then
+        HealLane.Visuals.UnitFrameUpdated(btn)
+    end
 end
 -- Spell clicks run as a conditional macro so an invalid target (dead, gone, out of
 -- zone) fails silently instead of falling back to Auto Self-Cast.
 function HealLane.CastMacro(spell, unit, deadOnly)
     return "/cast [@" .. unit .. ",help," .. (deadOnly and "dead" or "nodead") .. "] " .. spell
 end
-
 function HealLane.ClickAction(btn, v, m, b, blank, rank)
     local macro = v and v:match("^m:(.+)")
     local action = v and v:match("^a:(.+)")
@@ -139,35 +141,29 @@ function HealLane.ClickAction(btn, v, m, b, blank, rank)
         return "macro", nil, nil, HealLane.CastMacro(spell, btn.unit)
     end
 end
-
 local function RankNumber(rank)
     return type(rank) == "string" and tonumber(rank:match("(%d+)")) or nil
 end
-
 function HealLane.GetSpellRankForUnit(spellName, unit, selectedRank)
     local S = HealLane.S
     if not S.autoDownrank or not spellName or not unit then
         return selectedRank
     end
-
     local entry = spellName and HealLane.FindSpell(spellName)
     local fallbackLevels = HealLane.SPELL_RANK_LEARN_LEVELS[spellName]
     if not entry or not entry.ranks
         or (not fallbackLevels and (not entry.rankLearnLevels or not next(entry.rankLearnLevels))) then
         return selectedRank
     end
-
     local targetLevel = UnitLevel(unit)
     if HealLane.IsSecretValue(targetLevel) or type(targetLevel) ~= "number" or targetLevel < 1 then
         return selectedRank
     end
-
     local rankLimit = math.huge
     if selectedRank then
         rankLimit = RankNumber(selectedRank)
         if not rankLimit then return selectedRank end
     end
-
     local lowestRank, lowestNumber
     local bestRank, bestNumber
     for _, rank in ipairs(entry.ranks) do
@@ -186,14 +182,12 @@ function HealLane.GetSpellRankForUnit(spellName, unit, selectedRank)
     end
     return bestRank or lowestRank or selectedRank
 end
-
 function HealLane.GetClickRank(btn, slotKey)
     local S = HealLane.S
     local selectedRank = S.clickRanks and S.clickRanks[slotKey]
     if not btn or btn.sim or not btn.unit then return selectedRank end
     return HealLane.GetSpellRankForUnit(S.clicks[slotKey], btn.unit, selectedRank)
 end
-
 function HealLane.ApplyClicks(btn, blank)
     local S = HealLane.S
     for _, m in ipairs(HealLane.MODS) do
@@ -208,7 +202,6 @@ function HealLane.ApplyClicks(btn, blank)
         end
     end
 end
-
 local function SyncButtonLabels(btn)
     HealLane.UpdateName(btn)
     if btn.isPet then
@@ -226,7 +219,6 @@ local function SyncButtonLabels(btn)
     end
     HealLane.UpdateUnitRaidIcon(btn)
 end
-
 -- Combat-safe: only touches text/textures, never secure frame layout or attributes.
 function HealLane.SyncLabels()
     for _, btn in ipairs(HealLane.buttons) do
@@ -235,7 +227,6 @@ function HealLane.SyncLabels()
         end
     end
 end
-
 function HealLane.Refresh()
     local S = HealLane.S
     if not S then return end

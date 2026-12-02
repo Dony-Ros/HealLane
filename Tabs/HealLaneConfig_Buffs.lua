@@ -6,13 +6,11 @@ function HealLane.BuildBuffsTab(page)
     local MAXROWS = 16
     local rows = {}
     local List
-
     local function TargetOf(name)
         local t = name and S.trackBuffs[name]
         if not t or t == true then return "any" end
         return t
     end
-
     local options = H.Section(page, "Options", -4, 144)
     H.AddButton(options, "Add Buff...", 12, -28, 140, function()
         H.OpenPicker(false, "Add Tracked Buff", function(e)
@@ -33,7 +31,6 @@ function HealLane.BuildBuffsTab(page)
     H.AddCheck(options, "Highlight missing buffs", 235, -80, "buffBorder", HealLane.ApplyVisuals)
     H.AddCheck(options, "Check missing buffs on units in combat", 8, -108, "checkBuffsInCombat", HealLane.ApplyVisuals)
     H.AddColor(options, "Missing Buff Color", 243, -112, "buffsMissingColor", HealLane.ApplyVisuals)
-
     local listBox = H.Section(page, "Tracked buffs", -156, 384)
     H.Tooltip(listBox.titleButton, "Choose which unit types each buff is tracked on. Pets are always ignored.")
     for i = 1, MAXROWS do
@@ -60,7 +57,6 @@ function HealLane.BuildBuffsTab(page)
         end)
         rows[i] = row
     end
-
     List = function()
         local names = {}
         for n in pairs(S.trackBuffs) do names[#names + 1] = n end

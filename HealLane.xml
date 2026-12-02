@@ -17,24 +17,30 @@
   <Script file="HealLane_UpdateVisuals.lua" />
   <Script file="HealLane_Refresh.lua" />
   <Script file="HealLane_Units.lua" />
+  <Script file="HealLane_Priest.lua" />
   <!-- Mods -->
   <Script file="Mods/HealLane_ChatRoles.lua" />
   <Script file="Mods/HealLane_NameAlert.lua" />
   <!-- Optional HealLaneMod-backed widgets for HealLane's config UI. -->
   <Script file="HealLane_ConfigUI.lua" />
-  <Script file="Tabs/HealLaneConfig_App_General.lua" />
-  <Script file="Tabs/HealLaneConfig_App_Healing.lua" />
-  <Script file="Tabs/HealLaneConfig_App_Bars.lua" />
-  <Script file="Tabs/HealLaneConfig_App_Icons.lua" />
-  <Script file="Tabs/HealLaneConfig_App_Sorting.lua" />
-  <Script file="Tabs/HealLaneConfig_Profiles.lua" />
-  <Script file="Tabs/HealLaneConfig_Clicks.lua" />
   <Script file="Tabs/HealLaneConfig.lua" />
+  <Script file="Tabs/HealLaneConfig_General.lua" />
+  <Script file="Tabs/HealLaneConfig_Appearance.lua" />
+  <Script file="Tabs/HealLaneConfig_Clicks.lua" />
+  <Script file="Tabs/HealLaneConfig_Hots.lua" />
   <Script file="Tabs/HealLaneConfig_Cure.lua" />
   <Script file="Tabs/HealLaneConfig_Debuffs.lua" />
   <Script file="Tabs/HealLaneConfig_Buffs.lua" />
   <Script file="Tabs/HealLaneConfig_Mods.lua" />
-
+  <Script file="Tabs/HealLaneConfig_Profiles.lua" />
+  <Script file="Tabs/HealLaneConfig_Priest.lua" />
+  <Script file="Tabs/Pages/HealLaneConfig_General_Options.lua" />
+  <Script file="Tabs/Pages/HealLaneConfig_General_Font.lua" />
+  <Script file="Tabs/Pages/HealLaneConfig_Appearance_General.lua" />
+  <Script file="Tabs/Pages/HealLaneConfig_Appearance_Healing.lua" />
+  <Script file="Tabs/Pages/HealLaneConfig_Appearance_Bars.lua" />
+  <Script file="Tabs/Pages/HealLaneConfig_Appearance_Icons.lua" />
+  <Script file="Tabs/Pages/HealLaneConfig_Appearance_Sorting.lua" />
 <StatusBar name="HealLaneHealthBarTemplate" virtual="true">
     <Size><AbsDimension x="125" y="50"/></Size>
     <Layers>

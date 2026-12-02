@@ -9,7 +9,6 @@ local frames = {
 local trackedFrames = {}
 local restorePending = false
 local hidePending = false
-
 local function HookHide(frame, setting)
     frame:HookScript("OnShow", function(self)
         local currentSettings = HealLane.S
@@ -24,10 +23,8 @@ local function HookHide(frame, setting)
         end
     end)
 end
-
 local function ApplyFrame(frame, setting, settings, inCombat)
     if not frame or (frame.IsForbidden and frame:IsForbidden()) then return end
-
     local state = trackedFrames[frame]
     if not state then
         state = { wasShown = frame:IsShown() }
@@ -47,7 +44,6 @@ local function ApplyFrame(frame, setting, settings, inCombat)
         frame:Show()
     end
 end
-
 local function Apply(restore)
     local S = HealLane.S
     if restore then restorePending = true end
@@ -61,7 +57,6 @@ local function Apply(restore)
     if restorePending and not inCombat then restorePending = false end
     if hidePending and not inCombat then hidePending = false end
 end
-
 HealLane.ApplyBlizzardRaidFrames = function(restore) Apply(restore) end
 HealLane.SetBlizzardPartyFramesHidden = function()
     Apply(not (HealLane.S and HealLane.S.hideBlizzardPartyFrames))
@@ -69,12 +64,10 @@ end
 HealLane.SetBlizzardRaidFramesHidden = function()
     Apply(not (HealLane.S and HealLane.S.hideBlizzardRaidFrames))
 end
-
 local function HideUnwantedErrorMessages()
     local frame = UIErrorsFrame
     local originalOnEvent = frame and frame:GetScript("OnEvent")
     if not originalOnEvent then return end
-
     local hiddenMessages = {}
     for _, message in pairs({
         energy = ERR_OUT_OF_ENERGY,
@@ -84,7 +77,6 @@ local function HideUnwantedErrorMessages()
             hiddenMessages[message] = true
         end
     end
-
     frame:SetScript("OnEvent", function(self, event, ...)
         if event == "UI_ERROR_MESSAGE" then
             local errorType, message = ...
@@ -97,9 +89,7 @@ local function HideUnwantedErrorMessages()
         return originalOnEvent(self, event, ...)
     end)
 end
-
 HideUnwantedErrorMessages()
-
 local function ScheduleHideRetries()
     if C_Timer and C_Timer.After then
         C_Timer.After(0.1, function()
@@ -110,7 +100,6 @@ local function ScheduleHideRetries()
         end)
     end
 end
-
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_LOGIN")

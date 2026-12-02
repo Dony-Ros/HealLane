@@ -12,52 +12,57 @@ parentFrame:SetClampedToScreen(true)
 parentFrame:EnableMouse(true)
 parentFrame:RegisterForDrag("LeftButton")
 HealLane.parentFrame = parentFrame
-parentFrame:SetScript("OnDragStart", function(self)
+local combatMoveWarningShown = false
+local function SavePosition()
+    local point, _, relativePoint, x, y = parentFrame:GetPoint()
+    local S = HealLane.S
+    if S then
+        S.pos = {point, relativePoint, x, y}
+    end
+end
+local function StartMovingFrames()
     local S = HealLane.S
     if not S or S.locked then
-        return
+        return false
     end
+    if InCombatLockdown and InCombatLockdown() then
+        if not combatMoveWarningShown and DEFAULT_CHAT_FRAME then
+            DEFAULT_CHAT_FRAME:AddMessage("HealLane: Unit frames can only be moved out of combat.")
+            combatMoveWarningShown = true
+        end
+        return false
+    end
+    combatMoveWarningShown = false
+    parentFrame:StartMoving()
+    return true
+end
+local function StopMovingFrames()
     if InCombatLockdown and InCombatLockdown() then
         return
     end
-    self:StartMoving()
-end)
-parentFrame:SetScript("OnDragStop", function(self)
-    self:StopMovingOrSizing()
-    local p, _, rp, x, y = self:GetPoint()
-    local S = HealLane.S
-    if S then
-        S.pos = {p, rp, x, y}
-    end
-end)
+    parentFrame:StopMovingOrSizing()
+    SavePosition()
+end
+parentFrame:SetScript("OnDragStart", StartMovingFrames)
+parentFrame:SetScript("OnDragStop", StopMovingFrames)
 local handle = CreateFrame("Button", nil, parentFrame)
 handle:SetHeight(14)
 handle:SetPoint("BOTTOMLEFT", parentFrame, "BOTTOMLEFT", HealLane.OUTER, 2)
 handle:SetPoint("BOTTOMRIGHT", parentFrame, "BOTTOMRIGHT", -HealLane.OUTER, 2)
 handle:RegisterForClicks("LeftButtonUp")
 handle:RegisterForDrag("LeftButton")
-local handleText = HealLane.CreateFontString(handle, nil, "OVERLAY", "GameFontNormalSmall")
-handleText:SetPoint("CENTER")
-handleText:SetText("Options")
-HealLane.handleText = handleText
 handle:SetScript("OnMouseDown", function(self)
     self.moved = false
 end)
 handle:SetScript("OnDragStart", function(self)
-    if InCombatLockdown and InCombatLockdown() then
-        return
-    end
     self.moved = true
-    parentFrame:StartMoving()
+    StartMovingFrames()
 end)
-handle:SetScript("OnDragStop", function()
-    parentFrame:StopMovingOrSizing()
-    local p, _, rp, x, y = parentFrame:GetPoint()
-    local S = HealLane.S
-    if S then
-        S.pos = {p, rp, x, y}
-    end
-end)
+handle:SetScript("OnDragStop", StopMovingFrames)
+local handleText = HealLane.CreateFontString(handle, nil, "OVERLAY", "GameFontNormalSmall")
+handleText:SetPoint("CENTER")
+handleText:SetText("Options")
+HealLane.handleText = handleText
 handle:SetScript("OnClick", function(self)
     if self.moved then
         self.moved = false
@@ -180,46 +185,11 @@ function HealLane.ApplyVisuals()
     end
     if fontFlags == "" then fontFlags = nil end
     for _, btn in pairs(HealLane.buttons) do
-        local nameSize = tonumber(S.nameFontSize) or 0
-        if nameSize <= 0 then nameSize = fontSize end
-        local nameFont = S.nameFontFace
-        if type(nameFont) ~= "string" or nameFont == "" then nameFont = font end
-        local nameFlags = S.nameFontOutline
-        if nameFlags == nil or nameFlags == "" or nameFlags == "inherit" then nameFlags = fontFlags end
-        if S.fontMonochrome and nameFlags and nameFlags ~= "" then nameFlags = nameFlags .. ",MONOCHROME" end
-        if nameFlags == "" then nameFlags = nil end
-        local nameShadowMode = S.nameShadow or "inherit"
-        local nameShadow = nameShadowMode
-        if nameShadowMode == "inherit" then
-            nameShadow = S.fontShadow
-        elseif nameShadowMode == "enable" then
-            nameShadow = true
-        elseif nameShadowMode == "disable" then
-            nameShadow = false
-        end
-        local nameShadowColor = nameShadowMode == "inherit" and S.fontShadowColor or S.nameShadowColor
-        local nameShadowOffsetX = nameShadowMode == "inherit" and S.fontShadowOffsetX or S.nameShadowOffsetX
-        local nameShadowOffsetY = nameShadowMode == "inherit" and S.fontShadowOffsetY or S.nameShadowOffsetY
-        ApplyTextFont(btn.font, nameFont, nameSize, nameFlags, nameShadow,
-            nameShadowColor, nameShadowOffsetX, nameShadowOffsetY)
+        ApplyTextFont(btn.font, font, fontSize, fontFlags, S.fontShadow,
+            S.fontShadowColor, S.fontShadowOffsetX, S.fontShadowOffsetY)
         btn.font:SetJustifyH(S.nameJustifyH or "CENTER")
-        local healthSize = tonumber(S.healthFontSize) or 0
-        if healthSize <= 0 then healthSize = fontSize end
-        local healthFont = S.healthFontFace
-        if type(healthFont) ~= "string" or healthFont == "" then healthFont = font end
-        local healthFlags = S.healthFontOutline
-        if healthFlags == nil or healthFlags == "inherit" then healthFlags = fontFlags end
-        if S.fontMonochrome and healthFlags and healthFlags ~= "" then healthFlags = healthFlags .. ",MONOCHROME" end
-        if healthFlags == "" then healthFlags = nil end
-        local healthShadow = S.healthShadow or "inherit"
-        if healthShadow == "inherit" then healthShadow = S.fontShadow
-        elseif healthShadow == "enable" then healthShadow = true
-        elseif healthShadow == "disable" then healthShadow = false
-        end
-        ApplyTextFont(btn.hpText, healthFont, healthSize, healthFlags, healthShadow,
-            S.healthShadowColor or S.fontShadowColor,
-            S.healthShadowOffsetX or S.fontShadowOffsetX,
-            S.healthShadowOffsetY or S.fontShadowOffsetY)
+        ApplyTextFont(btn.hpText, font, fontSize, fontFlags, S.fontShadow,
+            S.fontShadowColor, S.fontShadowOffsetX, S.fontShadowOffsetY)
         if not S.showIncoming then
             btn.incoming = nil
             btn.incomingSpell = nil
@@ -467,6 +437,9 @@ function HealLane.CreateUnitButton(index)
         end)
     end
     HealLane.buttons[index] = btn
+    if HealLane.Visuals and HealLane.Visuals.UnitFrameCreated then
+        HealLane.Visuals.UnitFrameCreated(btn)
+    end
     return btn
 end
 -- Called from the XML OnLoad of HealLaneUnitButtonTemplate

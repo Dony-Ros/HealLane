@@ -1,7 +1,6 @@
 -- Name alert: briefly flashes a message in the middle of the screen when
 -- someone mentions your character name in chat (full name, name, or first 3 or 4 letters).
 local HealLane = HealLane
-
 local HOLD, FADE = 2.5, 0.6
 local CHAT_EVENTS = {
     "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_EMOTE",
@@ -13,9 +12,7 @@ local CHAT_EVENTS = {
     "CHAT_MSG_GUILD", "CHAT_MSG_OFFICER",
     "CHAT_MSG_CHANNEL", "CHAT_MSG_COMMUNITIES_CHANNEL",
 }
-
 local alert, text, shownAt
-
 local function Ensure()
     if alert then
         return
@@ -39,7 +36,6 @@ local function Ensure()
         self:SetAlpha(t <= HOLD and 1 or 1 - (t - HOLD) / FADE)
     end)
 end
-
 local function Clean(msg)
     msg = msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     msg = msg:gsub("|H.-|h(.-)|h", "%1"):gsub("|T.-|t", "")
@@ -48,7 +44,6 @@ local function Clean(msg)
     end
     return msg
 end
-
 local function ShowAlert(sender, msg)
     Ensure()
     local who = sender and sender:match("^[^-]+") or "?"
@@ -57,11 +52,9 @@ local function ShowAlert(sender, msg)
     alert:SetAlpha(1)
     alert:Show()
 end
-
 local function Normalize(s)
     return " " .. s:lower():gsub("[%p%c]", " ") .. " "
 end
-
 local function Aliases()
     local name = UnitName("player")
     if not name or name == "" then
@@ -74,7 +67,6 @@ local function Aliases()
     return name:lower(), realm ~= "" and (name .. "-" .. realm):lower() or nil,
         first3 and first3:lower() or nil, first4 and first4:lower() or nil
 end
-
 local function Mentions(msg)
     local lowerName, full, first3, first4 = Aliases()
     if not lowerName then
@@ -95,7 +87,6 @@ local function Mentions(msg)
     end
     return false
 end
-
 local events = CreateFrame("Frame")
 for _, event in ipairs(CHAT_EVENTS) do
     pcall(events.RegisterEvent, events, event)
@@ -119,7 +110,6 @@ events:SetScript("OnEvent", function(_, event, msg, sender)
         ShowAlert(sender, msg)
     end
 end)
-
 SLASH_HLALERT1 = "/hlalert"
 SlashCmdList["HLALERT"] = function()
     ShowAlert("Someone", "Hey " .. (UnitName("player") or "you") .. ", this is a test alert")

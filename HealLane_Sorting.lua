@@ -4,12 +4,10 @@ local orderCacheDirty = true
 local orderCacheKey
 local cachedOrder, cachedPositions, cachedRowCount, cachedColumns
 function HealLane.MarkOrderDirty() orderCacheDirty = true end
-
 local DEFAULT_ORDER = { "TANK", "PLAYER", "HEALER", "BREAK", "DPS", "PETS", "TARGET" }
 local KNOWN = {}
 for _, key in ipairs(DEFAULT_ORDER) do KNOWN[key] = true end
 local PRIORITY_KEYS = { "TANK", "PLAYER", "HEALER", "DPS" }
-
 HealLane.SORT_WITHIN_OPTIONS = {
     { "none", "Default order" }, { "name", "Name (A-Z)" }, { "nameDesc", "Name (Z-A)" },
     { "class", "Class" }, { "group", "Raid group" },
@@ -20,7 +18,6 @@ HealLane.SORT_FILL_OPTIONS = {
 local WITHIN_VALID, FILL_VALID = {}, {}
 for _, o in ipairs(HealLane.SORT_WITHIN_OPTIONS) do WITHIN_VALID[o[1]] = true end
 for _, o in ipairs(HealLane.SORT_FILL_OPTIONS) do FILL_VALID[o[1]] = true end
-
 function HealLane.GetSortOrder()
     local S = HealLane.S
     local out, seen = {}, {}
@@ -57,7 +54,6 @@ function HealLane.ResetSorting()
     S.sortByRole = HealLane.DEFAULTS.sortByRole
     orderCacheDirty = true
 end
-
 local function Classify(u, simIndex, simTotal)
     if u == "target" then return "TARGET" end
     if type(u) == "string" and u:find("pet") then return "PETS" end

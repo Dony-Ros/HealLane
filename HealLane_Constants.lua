@@ -6,7 +6,6 @@
 -- ============================================================
 local HealLane = {}
 _G.HealLane = HealLane
-
 -- ============================================================
 -- Shared tiny helpers (defined here so every module can use them
 -- regardless of load order).
@@ -15,14 +14,12 @@ local function IsSecretValue(value)
     return issecretvalue and issecretvalue(value) or false
 end
 HealLane.IsSecretValue = IsSecretValue
-
 local function HealLaneModUI()
     local library = _G.HealLaneModUI or _G.GameUtilityUI
     if type(library) == "table" then
         return library
     end
 end
-
 function HealLane.ApplyPixelPerfectFontString(fontString)
     local library = HealLaneModUI()
     if library and type(library.ApplyPixelPerfectFontString) == "function" then
@@ -30,7 +27,6 @@ function HealLane.ApplyPixelPerfectFontString(fontString)
     end
     return fontString
 end
-
 function HealLane.CreateFontString(parent, name, layer, template)
     local library = HealLaneModUI()
     if library and type(library.CreatePixelPerfectFontString) == "function" then
@@ -38,7 +34,6 @@ function HealLane.CreateFontString(parent, name, layer, template)
     end
     return HealLane.ApplyPixelPerfectFontString(parent:CreateFontString(name, layer, template))
 end
-
 local function Copy(v)
     if type(v) ~= "table" then return v end
     local t = {}
@@ -46,14 +41,12 @@ local function Copy(v)
     return t
 end
 HealLane.Copy = Copy
-
 local function Merge(dst, src)
     for k, v in pairs(src) do
         if dst[k] == nil then dst[k] = Copy(v) end
     end
 end
 HealLane.Merge = Merge
-
 function HealLane.SetTextureColor(texture, r, g, b, a)
     if texture.SetColorTexture then
         texture:SetColorTexture(r, g, b, a)
@@ -61,9 +54,7 @@ function HealLane.SetTextureColor(texture, r, g, b, a)
         texture:SetTexture(r, g, b, a)
     end
 end
-
 function HealLane.GetS() return HealLane.S end
-
 -- ============================================================
 -- Defaults / constants
 -- ============================================================
@@ -74,7 +65,6 @@ HealLane.GLOBAL_SETTING_KEYS = {
     hideBlizzardPartyFrames = true,
     hideBlizzardRaidFrames = true,
 }
-
 HealLane.DEFAULTS = {
     profileName = "Default",
     pvp = { ["10"] = {}, ["25"] = {}, ["40"] = {} },
@@ -96,23 +86,9 @@ HealLane.DEFAULTS = {
     fontShadowColor = { 0, 0, 0 },
     fontShadowOffsetX = 1,
     fontShadowOffsetY = -1,
-    nameFontSize = 0,
-    nameFontFace = "",
-    nameFontOutline = "inherit",
-    nameShadow = "inherit",
-    nameShadowColor = { 0, 0, 0 },
-    nameShadowOffsetX = 1,
-    nameShadowOffsetY = -1,
     nameColorMode = "class",
     nameColor = { 1, 1, 1 },
     nameJustifyH = "CENTER",
-    healthFontSize = 0,
-    healthFontFace = "",
-    healthFontOutline = "inherit",
-    healthShadow = "inherit",
-    healthShadowColor = { 0, 0, 0 },
-    healthShadowOffsetX = 1,
-    healthShadowOffsetY = -1,
     healthTextColorMode = "white",
     healthTextColor = { 1, 1, 1 },
     showBorder = false,
@@ -152,6 +128,10 @@ HealLane.DEFAULTS = {
     showHealPrediction = true,
     healPredictionColor = { 0.5, 1, 0.7 },
     incomingColor = { 0.3, 1, 0.5 },
+    priestTrackWeakenedSoul = true,
+    priestWeakenedSoulColor = { 0.75, 0.2, 0.9 },
+    priestShowAbsorbs = true,
+    priestAbsorbColor = { 0.2, 0.65, 1 },
     hotLookahead = 3,
     sortByRole = true,
     roleOverrides = {},
@@ -195,7 +175,6 @@ HealLane.DEFAULTS = {
     chatRoleIcons = false,
     nameAlert = false,
 }
-
 -- WoW: Forever rank learning levels used by the optional target-level rank rule.
 HealLane.SPELL_RANK_LEARN_LEVELS = {
     ["Chain Heal"] = { 40, 46, 54 },
@@ -213,7 +192,6 @@ HealLane.SPELL_RANK_LEARN_LEVELS = {
     ["Rejuvenation"] = { 4, 10, 16, 22, 28, 34, 40, 46, 52, 58, 60 },
     ["Renew"] = { 8, 14, 20, 26, 32, 38, 44, 50, 56, 60 },
 }
-
 HealLane.KNOWN_HOTS = {
     ["Rejuvenation"] = true,
     ["Regrowth"] = true,
@@ -227,14 +205,12 @@ HealLane.KNOWN_HOTS = {
     ["Beacon of Light"] = true,
     ["Sacred Shield"] = true,
 }
-
 HealLane.MAX_UNITS = 40
 HealLane.MAX_HOTS  = 8
 HealLane.OUTER     = 4
 HealLane.FLAT      = "Interface\\Buttons\\WHITE8x8"
 HealLane.FONT      = "Fonts\\FRIZQT__.TTF"
 HealLane.MODS      = { "", "shift-", "ctrl-", "alt-", "ctrl-shift-", "alt-shift-", "alt-ctrl-", "alt-ctrl-shift-" }
-
 HealLane.DEBUFF_TYPE_COLORS = {
     Curse   = { r = 1,    g = 0.45, b = 0.05 },
     Poison  = { r = 0,    g = 0.35, b = 0.15 },
@@ -249,7 +225,6 @@ HealLane.DEBUFF_COLOR_KEYS = {
     Magic   = "debuffMagicColor",
     Bleed   = "debuffBleedColor",
 }
-
 HealLane.BUFF_TARGETS = {
     { "any", "Anyone" },
     { "tank", "Tanks only" },
@@ -257,7 +232,6 @@ HealLane.BUFF_TARGETS = {
     { "dps", "DPS only" },
     { "self", "Myself only" },
 }
-
 HealLane.BUFF_EXPIRE_OPTIONS = {
     { 0, "Off" },
     { 30, "30 seconds" },
@@ -266,14 +240,12 @@ HealLane.BUFF_EXPIRE_OPTIONS = {
     { 300, "5 minutes" },
     { 600, "10 minutes" },
 }
-
 -- Seconds left on an aura (math.huge when it has no expiration).
 function HealLane.BuffRemaining(duration, expires)
     if HealLane.IsSecretValue(duration) or HealLane.IsSecretValue(expires) then return math.huge end
     if not duration or duration == 0 or not expires or expires == 0 then return math.huge end
     return expires - GetTime()
 end
-
 -- True when the buff is absent, or present but inside the expiry warning window.
 local wildBuffEquivalents
 local function GetWildBuffEquivalent(name)
@@ -289,7 +261,6 @@ local function GetWildBuffEquivalent(name)
     end
     return wildBuffEquivalents and wildBuffEquivalents[name]
 end
-
 function HealLane.BuffLacking(buffs, name)
     local remaining = buffs[name]
     if not remaining then
@@ -300,7 +271,6 @@ function HealLane.BuffLacking(buffs, name)
     local warn = HealLane.S and HealLane.S.buffExpireWarn or 0
     return warn > 0 and remaining <= warn
 end
-
 function HealLane.RecordBuffAura(buffs, name, spellID, duration, expires)
     if HealLane.IsSecretValue(name) or type(name) ~= "string" then return false end
     local remaining = HealLane.BuffRemaining(duration, expires)
@@ -314,7 +284,6 @@ function HealLane.RecordBuffAura(buffs, name, spellID, duration, expires)
     end
     return true
 end
-
 -- Pets never need tracked buffs. Legacy `true` entries mean "any".
 function HealLane.BuffTargetMatches(btn, target)
     if not target or btn.isPet then return false end
@@ -325,7 +294,6 @@ function HealLane.BuffTargetMatches(btn, target)
     if target == "self" then return btn.unit ~= nil and UnitIsUnit(btn.unit, "player") and true or false end
     return true
 end
-
 -- ============================================================
 -- Shared mutable state (populated by later modules / init).
 -- ============================================================
@@ -334,7 +302,6 @@ HealLane.pending      = false
 HealLane.pendingCast  = nil
 HealLane.nativeAuraSupported = false
 HealLane.nativeAuraWarnings  = {}
-
 -- Legacy aliases preserved for the config files & external addons.
 HealLane.defaults = HealLane.DEFAULTS
 HealLane.mods     = HealLane.MODS

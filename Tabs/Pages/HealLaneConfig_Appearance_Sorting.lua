@@ -13,23 +13,19 @@ local CHIPS = {
     BREAK = { label = "Break", color = { 1, 0.82, 0 }, tip = "Column break", desc = "Everything before it stacks in the first column. Everything after it fills the remaining columns." },
 }
 local SAMPLE = { TANK = 2, PLAYER = 1, HEALER = 3, DPS = 8, PETS = 2, TARGET = 1 }
-
 function HealLane.BuildAppSorting(page)
     local H = HealLane.ConfigHelpers
     local chips, order = {}, {}
     local dragging, dragIndex
     local RefreshPreview
-
     local function Apply()
         HealLane.MarkOrderDirty()
         HealLane.Refresh()
         RefreshPreview()
     end
-
     local roleBox = H.Section(page, "Role order", -4, 158)
     H.AddCheck(roleBox, "Enable role sorting", 8, -26, "sortByRole", Apply)
     H.Tooltip(roleBox.titleButton, "Drag a role to reorder. Roles before the Break share the first column; roles after it fill the remaining columns.")
-
     local track = H.Backdrop("Frame", nil, roleBox)
     track:SetWidth(TRACK_W) track:SetHeight(TRACK_H) track:SetPoint("TOPLEFT", 12, -92)
     track:SetBackdrop({ bgFile = FLAT })
@@ -39,9 +35,7 @@ function HealLane.BuildAppSorting(page)
     slotTex:SetWidth(CHIP_W) slotTex:SetHeight(CHIP_H)
     slotTex:SetTexture(FLAT) slotTex:SetVertexColor(1, 1, 1, 0.12)
     slotTex:Hide()
-
     local function SlotX(i) return PAD + (i - 1) * (CHIP_W + GAP) end
-
     local function Layout()
         local j = 0
         for _, key in ipairs(order) do
@@ -61,7 +55,6 @@ function HealLane.BuildAppSorting(page)
             slotTex:Hide()
         end
     end
-
     local function Follow(self)
         local cx = GetCursorPosition() / track:GetEffectiveScale() - track:GetLeft()
         local x = math.max(0, math.min(cx - CHIP_W / 2, TRACK_W - CHIP_W))
@@ -74,7 +67,6 @@ function HealLane.BuildAppSorting(page)
             Layout()
         end
     end
-
     local function EndDrag(commit)
         local chip = dragging
         if not chip then return end
@@ -94,7 +86,6 @@ function HealLane.BuildAppSorting(page)
         end
         Layout()
     end
-
     for _, key in ipairs(KEYS) do
         local def = CHIPS[key]
         local chip = H.Backdrop("Button", nil, track)
@@ -149,14 +140,12 @@ function HealLane.BuildAppSorting(page)
         chips[key] = chip
     end
     track:SetScript("OnHide", function() EndDrag(false) end)
-
     local function LoadChips()
         EndDrag(false)
         order = HealLane.GetSortOrder()
         SetPortraitTexture(chips.PLAYER.icon, "player")
         Layout()
     end
-
     local optionsBox = H.Section(page, "Options", -170, 122)
     H.Field(optionsBox, "Within each role", 20, -30, 140, HealLane.SORT_WITHIN_OPTIONS,
         function() return HealLane.GetSortWithin() end,
@@ -165,7 +154,6 @@ function HealLane.BuildAppSorting(page)
         function() return HealLane.GetSortFill() end,
         function(v) HealLane.S.sortFill = v Apply() end)
     H.AddCheck(optionsBox, "Reverse order within roles", 8, -84, "sortReverse", Apply)
-
     local previewBox = H.Section(page, "Preview", -300, 140)
     H.Tooltip(previewBox.titleButton, "The sample group uses the Columns setting from Bars.")
     local offNote = H.Note(previewBox, "Role sorting is off.", 14, -30)
@@ -211,13 +199,11 @@ function HealLane.BuildAppSorting(page)
             cell:Show()
         end
     end
-
     H.AddButton(page, "Reset sorting", 0, 0, 140, function()
         HealLane.ResetSorting()
         Apply()
         HealLane.SyncConfig()
     end, "BOTTOMLEFT", nil, 15, 15)
-
     local function Reload()
         LoadChips()
         RefreshPreview()
