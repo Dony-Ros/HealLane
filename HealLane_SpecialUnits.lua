@@ -42,7 +42,7 @@ local function CreateGuard(button)
     HealLane.SetTextureColor(background, 0, 0, 0, 0.92)
     local label = HealLane.CreateFontString(guard, nil, "OVERLAY", "GameFontHighlightSmall")
     label:SetPoint("CENTER")
-    label:SetText("Unavailable")
+    label:SetText(HealLane.L("Unavailable"))
     button.specialUnitGuard = guard
     guard:Hide()
 end

@@ -1,12 +1,15 @@
 local HealLane = HealLane
 local FLAT = "Interface\\Buttons\\WHITE8x8"
-local TAGS = { macro = " |cff9999ff(macro)|r", action = " |cff99ff99(action)|r" }
+local TAGS = {
+    macro = " |cff9999ff(" .. HealLane.L("macro") .. ")|r",
+    action = " |cff99ff99(" .. HealLane.L("action") .. ")|r",
+}
 local ACTIONS = {
-    { name = "Target", action = "target", icon = "Interface\\Icons\\Ability_Marksmanship" },
-    { name = "Menu", action = "menu", icon = "Interface\\Icons\\INV_Misc_Note_01" },
-    { name = "Focus", action = "focus", icon = "Interface\\Icons\\Ability_TrueShot" },
-    { name = "Assist", action = "assist", icon = "Interface\\Icons\\Ability_Hunter_SniperShot" },
-    { name = "Role menu", action = "role", icon = "Interface\\Icons\\Ability_Warrior_DefensiveStance" },
+    { name = HealLane.L("Target"), action = "target", icon = "Interface\\Icons\\Ability_Marksmanship" },
+    { name = HealLane.L("Menu"), action = "menu", icon = "Interface\\Icons\\INV_Misc_Note_01" },
+    { name = HealLane.L("Focus"), action = "focus", icon = "Interface\\Icons\\Ability_TrueShot" },
+    { name = HealLane.L("Assist"), action = "assist", icon = "Interface\\Icons\\Ability_Hunter_SniperShot" },
+    { name = HealLane.L("Role menu"), action = "role", icon = "Interface\\Icons\\Ability_Warrior_DefensiveStance" },
 }
 local BUTTON_LABELS = {
     ["1"] = "Left Click",
@@ -77,22 +80,27 @@ function HealLane.BuildClicksTab(page)
     local rows = {}
     local captureID
     local captureRecord
+    local clickProfileSection = H.Section(page, "Click Profiles", -4, 88)
+    H.Tooltip(clickProfileSection.titleButton, "Create and manage separate sets of mouse-click bindings.")
+    local activeSetLabel = H.Label(clickProfileSection, "Active profile", 20, -26)
+    H.Tooltip(activeSetLabel, "Choose which click-binding profile is currently active.")
+    local newSetLabel = H.Label(clickProfileSection, "New profile name", 222, -26)
+    H.Tooltip(newSetLabel, "Enter a name for a new click-binding profile.")
     local scrollName = H.Name()
     local scroll = CreateFrame("ScrollFrame", scrollName, page, "FauxScrollFrameTemplate")
     scroll:SetSize(436, 220)
-    scroll:SetPoint("TOPLEFT", 10, -112)
+    scroll:SetPoint("TOPLEFT", 10, -136)
     scroll:EnableMouseWheel(true)
     local scrollBar = _G[scrollName .. "ScrollBar"]
     local bindings = HealLane.MODS
-    local setName = CreateFrame("EditBox", nil, page, "InputBoxTemplate")
-    setName:SetSize(120, 22)
-    setName:SetPoint("TOPLEFT", 210, -10)
+    local setName = CreateFrame("EditBox", nil, clickProfileSection, "InputBoxTemplate")
+    HealLane.ConfigUI:StyleEditBox(setName)
+    setName:SetSize(110, 22)
+    setName:SetPoint("TOPLEFT", 222, -46)
     setName:SetAutoFocus(false)
     setName:SetMaxLetters(32)
-    local setStatus = HealLane.CreateFontString(page, nil, "OVERLAY", "GameFontNormalSmall")
-    setStatus:SetPoint("TOPLEFT", 210, -36)
-    setStatus:Hide()
-    setStatus:SetJustifyH("RIGHT")
+    H.Tooltip(setName, "Enter a name, then click Create to copy the current click bindings into a new profile.")
+    local setStatus = H.Note(clickProfileSection, "", 20, -78)
     local setDropdown
     local function RefreshClickSets()
         local options = {}
@@ -101,9 +109,9 @@ function HealLane.BuildClicksTab(page)
         end
         setDropdown:SetOptions(options)
         setDropdown:SetValue(HealLane.baseDB.activeClickSet or "Default")
-        setStatus:SetText("Set: " .. (HealLane.baseDB.activeClickSet or "Default"))
+        setStatus:SetText(HealLane.L("Active click profile: %s"):format(HealLane.baseDB.activeClickSet or "Default"))
     end
-    setDropdown = H.AddDropdown(page, 10, -2, 180,
+    setDropdown = H.AddDropdown(clickProfileSection, 20, -42, 160,
         {},
         function() return HealLane.baseDB.activeClickSet or "Default" end,
         function(name)
@@ -112,20 +120,23 @@ function HealLane.BuildClicksTab(page)
                 RefreshClickSets()
             end
         end)
-    H.AddButton(page, "Create", 338, -10, 58, function()
+    H.Tooltip(setDropdown, "Switch the active click-binding profile.")
+    local createSetButton = H.AddButton(clickProfileSection, "Create", 340, -42, 58, function()
         local name = HealLane.CreateProfileName(setName:GetText())
         if name and HealLane.CreateClickSet(name) then
             setName:SetText("")
             RefreshClickSets()
         end
     end)
-    H.AddButton(page, "Delete", 398, -10, 58, function()
+    H.Tooltip(createSetButton, "Create a profile using the current click bindings and settings.")
+    local deleteSetButton = H.AddButton(clickProfileSection, "Delete", 402, -42, 56, function()
         local name = HealLane.baseDB.activeClickSet or "Default"
         if HealLane.DeleteClickSet(name) then
             setName:SetText("")
             RefreshClickSets()
         end
     end)
+    H.Tooltip(deleteSetButton, "Delete the active profile. The Default profile cannot be deleted.")
     local function ParseBinding(key)
         if type(key) ~= "string" then return nil end
         for _, prefix in ipairs(bindings) do
@@ -138,11 +149,11 @@ function HealLane.BuildClicksTab(page)
     local function BindingText(key)
         local prefix, slot = ParseBinding(key)
         if not prefix then return tostring(key or "Choose binding...") end
-        local modifier = MODIFIER_LABELS[prefix]
+        local modifier = HealLane.L(MODIFIER_LABELS[prefix])
         if modifier and modifier ~= "" then
-            return modifier .. " + " .. BUTTON_LABELS[slot]
+            return modifier .. " + " .. HealLane.L(BUTTON_LABELS[slot])
         end
-        return BUTTON_LABELS[slot]
+        return HealLane.L(BUTTON_LABELS[slot])
     end
     local function IsWheelBinding(key)
         local _, slot = ParseBinding(key)
@@ -196,7 +207,7 @@ function HealLane.BuildClicksTab(page)
     end
     local function Notify(message)
         if DEFAULT_CHAT_FRAME then
-            DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00HealLane:|r " .. message)
+            DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00HealLane:|r " .. HealLane.L(message))
         end
     end
     local function IsBindingTaken(key, record)
@@ -364,7 +375,7 @@ function HealLane.BuildClicksTab(page)
             local record = records[offset + visibleIndex]
             row.record = record
             if record then
-                row.binding:SetText(captureID == GetRecordID(record) and "Press binding..." or BindingText(record.binding or record.key))
+                row.binding:SetText(HealLane.L(captureID == GetRecordID(record) and "Press binding..." or BindingText(record.binding or record.key)))
                 local icon, text, tag = HealLane.DescribeClickBinding(record.value)
                 if text then
                     row.action.icon:SetTexture(icon)
@@ -372,7 +383,7 @@ function HealLane.BuildClicksTab(page)
                     row.action.text:SetTextColor(1, 1, 1)
                 else
                     row.action.icon:SetTexture(nil)
-                    row.action.text:SetText("Choose action...")
+                    row.action.text:SetText(HealLane.L("Choose action..."))
                     row.action.text:SetTextColor(0.55, 0.55, 0.55)
                 end
                 local options = RankOptions(record)
@@ -412,14 +423,14 @@ function HealLane.BuildClicksTab(page)
     tinsert(UISpecialFrames, "HealLaneClickBindingPopup")
     local popupTitle = HealLane.CreateFontString(bindingPopup, nil, "OVERLAY", "GameFontNormalLarge")
     popupTitle:SetPoint("TOP", 0, -18)
-    popupTitle:SetText("Choose Mouse Binding")
+    popupTitle:SetText(HealLane.L("Choose Mouse Binding"))
     HealLane.ConfigUI:StyleText(popupTitle)
     local popupText = HealLane.CreateFontString(bindingPopup, nil, "OVERLAY", "GameFontHighlight")
     popupText:SetPoint("TOPLEFT", 25, -50)
     popupText:SetPoint("TOPRIGHT", -25, -50)
     popupText:SetHeight(48)
     popupText:SetJustifyH("CENTER")
-    popupText:SetText("Press the desired mouse button or mouse wheel. Hold Ctrl, Alt, or Shift for a modified binding.")
+    popupText:SetText(HealLane.L("Press the desired mouse button or mouse wheel. Hold Ctrl, Alt, or Shift for a modified binding."))
     HealLane.ConfigUI:StyleText(popupText)
     local popupCapture = HealLane.ConfigUI:CreateButton(bindingPopup, "Press Binding Now", 180, 28)
     HealLane.ConfigUI:StyleButton(popupCapture)
@@ -441,8 +452,8 @@ function HealLane.BuildClicksTab(page)
         if record.value and not SaveRecord(record) then
             record.binding = nil
             bindingPopup.captureArmed = true
-            popupCapture:SetText("Try Binding Again")
-            popupText:SetText("That binding was not saved. Press another mouse button or mouse wheel.")
+            popupCapture:SetText(HealLane.L("Try Binding Again"))
+            popupText:SetText(HealLane.L("That binding was not saved. Press another mouse button or mouse wheel."))
             return
         end
         bindingPopup:Hide()
@@ -470,13 +481,13 @@ function HealLane.BuildClicksTab(page)
     popupX:SetScript("OnClick", function() bindingPopup:Hide() end)
     bindingPopup:SetScript("OnHide", function()
         bindingPopup.captureArmed = false
-        popupCapture:SetText("Press Binding Now")
+        popupCapture:SetText(HealLane.L("Press Binding Now"))
         captureID = nil
         captureRecord = nil
         Render()
     end)
-    H.Label(page, "Mouse buttons + Ctrl/Alt/Shift combinations", 25, -84)
-    local addActionButton = H.AddButton(page, "Add Action", 328, -76, 96, function()
+    H.Label(page, "Mouse buttons + Ctrl/Alt/Shift combinations", 25, -108)
+    local addActionButton = H.AddButton(page, "Add Action", 328, -100, 96, function()
         local record = { pending = true }
         pendingRecords[#pendingRecords + 1] = record
         Render()
@@ -509,8 +520,8 @@ function HealLane.BuildClicksTab(page)
             captureRecord = record
             captureID = GetRecordID(record)
             bindingPopup.captureArmed = true
-            popupCapture:SetText("Press Binding Now")
-            popupText:SetText("Press the desired mouse button or mouse wheel. Hold Ctrl, Alt, or Shift for a modified binding.")
+            popupCapture:SetText(HealLane.L("Press Binding Now"))
+            popupText:SetText(HealLane.L("Press the desired mouse button or mouse wheel. Hold Ctrl, Alt, or Shift for a modified binding."))
             bindingPopup:Show()
             Render()
         end)
@@ -616,15 +627,15 @@ function HealLane.BuildClicksTab(page)
         Render()
         RefreshClickSets()
     end)
-    local autoDownrank = H.AddCheck(page, "Auto-downgrade ranks for low-level units", 25, -348, "autoDownrank", function()
+    local autoDownrank = H.AddCheck(page, "Auto-downgrade ranks for low-level units", 25, -372, "autoDownrank", function()
         HealLane.SaveActiveClickSet()
         HealLane.AutoSaveActiveProfile()
         HealLane.Refresh()
     end)
     H.Tooltip(autoDownrank, "Uses spellbook levels or built-in rank levels. Also applies to tracked buffs cast by Smart Cast.")
-    H.Label(page, "Smart Cast Resurrection Spell", 25, -392)
+    H.Label(page, "Smart Cast Resurrection Spell", 25, -416)
     local resBtn = HealLane.ConfigUI:CreateIconButton(page, 260, 24)
-    resBtn:SetPoint("TOPLEFT", 25, -427)
+    resBtn:SetPoint("TOPLEFT", 25, -451)
     local resIcon, resText = resBtn.icon, resBtn.text
     local function UpdateResBtn()
         local val = S.resSpell
@@ -635,7 +646,7 @@ function HealLane.BuildClicksTab(page)
             resText:SetText(val)
         else
             resIcon:SetTexture(nil)
-            resText:SetText("Click to pick a resurrection spell...")
+            resText:SetText(HealLane.L("Click to pick a resurrection spell..."))
         end
     end
     UpdateResBtn()

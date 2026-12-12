@@ -81,7 +81,7 @@ local function AddColor(parent, text, x, y, key, after)
     tex:SetDrawLayer("OVERLAY")
     tex:SetAllPoints() HealLane.SetTextureColor(tex, 1, 1, 1)
     local label = HealLane.CreateFontString(sw, nil, "OVERLAY", "GameFontNormal")
-    label:SetPoint("LEFT", sw, "RIGHT", 10, 0) label:SetText(text)
+    label:SetPoint("LEFT", sw, "RIGHT", 10, 0) label:SetText(HealLane.L(text))
     HealLane.ConfigUI:StyleText(label)
     local function paint() tex:SetVertexColor(S[key][1], S[key][2], S[key][3]) end
     sw:SetScript("OnClick", function()
@@ -123,7 +123,7 @@ local function AddDropdown(parent, x, y, width, options, get, set)
     local name = Name()
     local uiOptions = {}
     for _, option in ipairs(options) do
-        uiOptions[#uiOptions + 1] = { value = option[1], label = option[2] }
+        uiOptions[#uiOptions + 1] = { value = option[1], label = HealLane.L(option[2]) }
     end
     local dd = HealLane.ConfigUI:CreateDropdown(parent, name, width, uiOptions, get(), function(value)
         set(value)
@@ -153,13 +153,13 @@ local function BuildPicker()
     local close = CreateFrame("Button", nil, picker, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -6, -6)
     local searchLabel = HealLane.CreateFontString(picker, nil, "OVERLAY", "GameFontNormal")
-    searchLabel:SetPoint("TOPLEFT", 22, -44) searchLabel:SetText("Search")
+    searchLabel:SetPoint("TOPLEFT", 22, -44) searchLabel:SetText(HealLane.L("Search"))
     HealLane.ConfigUI:StyleText(searchLabel)
     local search = CreateFrame("EditBox", Name(), picker, "InputBoxTemplate")
     HealLane.ConfigUI:StyleEditBox(search)
     search:SetAutoFocus(false) search:SetWidth(190) search:SetHeight(20) search:SetMaxLetters(40) search:SetPoint("TOPLEFT", 78, -40)
     local allName = Name()
-    local all = HealLane.ConfigUI:CreateCheckbox(picker, allName, "Show all spells", false, function()
+    local all = HealLane.ConfigUI:CreateCheckbox(picker, allName, HealLane.L("Show all spells"), false, function()
         picker.Refilter()
     end)
     all:SetPoint("TOPLEFT", 18, -62)
@@ -243,7 +243,7 @@ local function OpenPicker(withMacros, title, callback, showAllSpells, roleMenuOn
     picker.entries = entries
     picker.callback = callback
     picker.roleMenuOnly = roleMenuOnly and true or false
-    picker.title:SetText(title)
+    picker.title:SetText(HealLane.L(title))
     picker.search:SetText("")
     picker.allCheckbox:SetChecked(showAllSpells and true or false)
     if picker.roleMenuOnly then picker.allCheckbox:Hide() else picker.allCheckbox:Show() end
@@ -255,13 +255,13 @@ local function OpenPicker(withMacros, title, callback, showAllSpells, roleMenuOn
 end
 local function Label(page, text, x, y)
     local fs = HealLane.CreateFontString(page, nil, "OVERLAY", "GameFontNormal")
-    fs:SetPoint("TOPLEFT", x, y) fs:SetText(text)
+    fs:SetPoint("TOPLEFT", x, y) fs:SetText(HealLane.L(text))
     HealLane.ConfigUI:StyleText(fs)
     return fs
 end
 local function Note(parent, text, x, y)
     local fs = HealLane.CreateFontString(parent, nil, "OVERLAY", "GameFontHighlightSmall")
-    fs:SetPoint("TOPLEFT", x, y) fs:SetText(text) fs:SetTextColor(0.7, 0.7, 0.7)
+    fs:SetPoint("TOPLEFT", x, y) fs:SetText(HealLane.L(text)) fs:SetTextColor(0.7, 0.7, 0.7)
     HealLane.ConfigUI:StyleText(fs, HealLane.ConfigUI:GetColors().muted)
     return fs
 end
@@ -284,7 +284,7 @@ local function Section(page, title, y, h, x, w)
     titleButton:SetSize(math.max((w or 460) - 24, 1), 20)
     local fs = HealLane.CreateFontString(titleButton, nil, "OVERLAY", "GameFontNormal")
     fs:SetPoint("LEFT")
-    fs:SetText(title)
+    fs:SetText(HealLane.L(title))
     HealLane.ConfigUI:StyleText(fs)
     c.titleButton = titleButton
     return c
@@ -334,7 +334,7 @@ local function Build()
     HealLane.ConfigUI:StylePanel(frame, HealLane.ConfigUI:GetColors().bg)
     frame:Hide()
     local title = HealLane.CreateFontString(frame, nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOP", 0, -16) title:SetText("HealLane")
+    title:SetPoint("TOP", 0, -16) title:SetText(HealLane.L("HealLane"))
     HealLane.ConfigUI:StyleText(title)
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -6, -6)
@@ -386,14 +386,14 @@ SlashCmdList["HEALLANE_RESET"] = function()
     if HealLane.ResetAll then
         HealLane.ResetAll()
         if HealLane.SyncConfig then HealLane.SyncConfig() end
-        DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00HealLane:|r Settings have been reset to default.")
+        DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00HealLane:|r " .. HealLane.L("Settings have been reset to default."))
     end
 end
 local panel = CreateFrame("Frame", "HealLaneOptionsPanel", UIParent)
 panel.name = "HealLane"
 local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
 HealLane.ConfigUI:StyleButton(open)
-open:SetWidth(160) open:SetHeight(24) open:SetPoint("TOPLEFT", 20, -20) open:SetText("Open settings")
+open:SetWidth(160) open:SetHeight(24) open:SetPoint("TOPLEFT", 20, -20) open:SetText(HealLane.L("Open settings"))
 open:SetScript("OnClick", function() HealLane.ToggleConfig() end)
 if Settings and Settings.RegisterCanvasLayoutCategory then
     local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)

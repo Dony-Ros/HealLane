@@ -6,7 +6,7 @@ function HealLane.WarnNativeAura(key, message)
     if nativeAuraWarnings[key] then return end
     nativeAuraWarnings[key] = true
     if DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage("HealLane: " .. message)
+        DEFAULT_CHAT_FRAME:AddMessage("HealLane: " .. HealLane.L(message))
     end
 end
 function HealLane.ProbeNativeAuraSupport()

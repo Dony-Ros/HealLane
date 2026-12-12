@@ -27,7 +27,7 @@ local function StartMovingFrames()
     end
     if InCombatLockdown and InCombatLockdown() then
         if not combatMoveWarningShown and DEFAULT_CHAT_FRAME then
-            DEFAULT_CHAT_FRAME:AddMessage("HealLane: Unit frames can only be moved out of combat.")
+            DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: Unit frames can only be moved out of combat."))
             combatMoveWarningShown = true
         end
         return false
@@ -61,7 +61,7 @@ end)
 handle:SetScript("OnDragStop", StopMovingFrames)
 local handleText = HealLane.CreateFontString(handle, nil, "OVERLAY", "GameFontNormalSmall")
 handleText:SetPoint("CENTER")
-handleText:SetText("Options")
+handleText:SetText(HealLane.L("Options"))
 HealLane.handleText = handleText
 handle:SetScript("OnClick", function(self)
     if self.moved then

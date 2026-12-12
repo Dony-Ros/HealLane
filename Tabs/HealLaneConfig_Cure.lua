@@ -13,7 +13,7 @@ function HealLane.BuildCureTab(page)
             local count = 0
             for _ in pairs(S.dispel.spells) do count = count + 1 end
             if count >= MAXROWS then
-                DEFAULT_CHAT_FRAME:AddMessage("HealLane: Dispel list is full (" .. MAXROWS .. ")")
+                DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: Dispel list is full (%s)"):format(MAXROWS))
                 return
             end
             S.dispel.spells[e.name] = { spell = e.name, types = {} }
@@ -33,8 +33,9 @@ function HealLane.BuildCureTab(page)
                 if entry.types and entry.types[tName] then count = count + 1 end
             end
         end
-        return count == 0 and "Select types..."
-            or (count == 1 and "1 type selected" or count .. " types selected")
+        if count == 0 then return HealLane.L("Select types...") end
+        if count == 1 then return HealLane.L("1 type selected") end
+        return HealLane.L("%s types selected"):format(count)
     end
     for i = 1, MAXROWS do
         local row = CreateFrame("Frame", nil, box)

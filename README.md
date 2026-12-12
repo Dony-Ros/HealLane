@@ -19,6 +19,7 @@ HealLane is designed as a focused, independent addon for healers and group-orien
 This version supports the WoW Forever v1.60.1.70790 interface (`16001`), as well as interface versions `20506`, `50504`, and `120105`. Legacy and current WoW API differences are handled through compatibility helpers.
 ## Getting started
 - Type `/heallane` or `/hl` to open or close the configuration.
+- Choose a language in **General > Language**. English is the default; Brazilian Portuguese, Spanish, Korean, Simplified Chinese, and Russian are also available. Untranslated text falls back to English.
 - When the unit frames are unlocked, drag their **Options** handle to reposition them. They use standard UI movement and can only be moved out of combat because their unit buttons are protected.
 - In **Clicks**, choose a modifier and assign an action to each mouse button. Spell assignments default to max rank; use the adjacent rank menu to choose a specific rank. The optional auto-downrank setting uses the inferred rule that a target can receive a spell rank learned up to 10 levels above their level. It is off by default, only covers spells in the built-in WoW: Forever table, and updates secure click bindings out of combat; unlisted spells keep their configured rank.
 - Use the **Scroll Up** and **Scroll Down** rows in **Clicks** to bind the Role menu to wheel directions and modifiers. Existing Shift+wheel role-menu behavior is preserved by default; wheel rows support the Role menu action only.

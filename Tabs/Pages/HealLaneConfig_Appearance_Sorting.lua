@@ -115,7 +115,7 @@ function HealLane.BuildAppSorting(page)
         chip.icon:SetVertexColor(1, 1, 1, 1)
         chip.icon:SetAlpha(1)
         chip.label = HealLane.CreateFontString(chip, nil, "OVERLAY", "GameFontHighlightSmall")
-        chip.label:SetPoint("BOTTOM", 0, 6) chip.label:SetText(def.label)
+        chip.label:SetPoint("BOTTOM", 0, 6) chip.label:SetText(HealLane.L(def.label))
         HealLane.ConfigUI:StyleText(chip.label)
         if key == "BREAK" then
             chip.icon:SetTexture(FLAT)
@@ -146,8 +146,8 @@ function HealLane.BuildAppSorting(page)
         chip:SetScript("OnEnter", function(self)
             if dragging then return end
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(def.tip)
-            GameTooltip:AddLine(def.desc or "Drag to reorder.", 1, 1, 1, true)
+            GameTooltip:SetText(HealLane.L(def.tip))
+            GameTooltip:AddLine(HealLane.L(def.desc or "Drag to reorder."), 1, 1, 1, true)
             GameTooltip:Show()
         end)
         chip:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -196,7 +196,7 @@ function HealLane.BuildAppSorting(page)
             swatch:SetVertexColor(def.color[1], def.color[2], def.color[3])
             local fs = HealLane.CreateFontString(previewBox, nil, "OVERLAY", "GameFontHighlightSmall")
             fs:SetPoint("LEFT", swatch, "RIGHT", 6, 0)
-            fs:SetText(def.label)
+            fs:SetText(HealLane.L(def.label))
             legendY = legendY + 1
             legend[key] = fs
         end
@@ -204,7 +204,7 @@ function HealLane.BuildAppSorting(page)
     RefreshPreview = function()
         local S = HealLane.S
         for key, label in pairs(legend) do
-            label:SetText(CHIPS[key].label .. " x" .. SIMULATIONS[simulationSize][key])
+            label:SetText(HealLane.L(CHIPS[key].label) .. " x" .. SIMULATIONS[simulationSize][key])
         end
         for _, cell in ipairs(cells) do cell:Hide() end
         if not S.sortByRole then

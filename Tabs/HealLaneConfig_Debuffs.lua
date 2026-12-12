@@ -10,13 +10,13 @@ function HealLane.BuildDebuffsTab(page)
     H.AddButton(box, "Choose spell...", 12, -42, 130, function()
         H.OpenPicker(false, "Ignore Debuff", function(entry)
             if not entry.spellID then
-                DEFAULT_CHAT_FRAME:AddMessage("HealLane: This spell has no spell ID and cannot be ignored.")
+                DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: This spell has no spell ID and cannot be ignored."))
                 return
             end
             local count = 0
             for _ in pairs(S.ignoredDebuffs) do count = count + 1 end
             if count >= maxRows and not S.ignoredDebuffs[entry.spellID] then
-                DEFAULT_CHAT_FRAME:AddMessage("HealLane: The ignored debuff list is full (" .. maxRows .. ").")
+                DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: The ignored debuff list is full (%s)."):format(maxRows))
                 return
             end
             S.ignoredDebuffs[entry.spellID] = { name = entry.name, icon = entry.icon }
@@ -35,13 +35,13 @@ function HealLane.BuildDebuffsTab(page)
     local function AddSpellID()
         local spellID = tonumber(spellIDInput:GetText())
         if not spellID or spellID <= 0 or spellID ~= math.floor(spellID) then
-            DEFAULT_CHAT_FRAME:AddMessage("HealLane: Enter a valid debuff spell ID.")
+            DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: Enter a valid debuff spell ID."))
             return
         end
         local count = 0
         for _ in pairs(S.ignoredDebuffs) do count = count + 1 end
         if count >= maxRows and not S.ignoredDebuffs[spellID] then
-            DEFAULT_CHAT_FRAME:AddMessage("HealLane: The ignored debuff list is full (" .. maxRows .. ").")
+            DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: The ignored debuff list is full (%s)."):format(maxRows))
             return
         end
         local name = HealLane.GetSpellInfo(spellID) or ("Spell " .. spellID)
@@ -91,7 +91,7 @@ function HealLane.BuildDebuffsTab(page)
                 row.spellID = spellID
                 row.icon:SetTexture(type(entry) == "table" and entry.icon or HealLane.GetSpellTexture(spellID))
                 local name = type(entry) == "table" and entry.name
-                row.text:SetText((name or HealLane.GetSpellInfo(spellID) or ("Spell " .. spellID))
+                row.text:SetText((name or HealLane.GetSpellInfo(spellID) or HealLane.L("Spell %s"):format(spellID))
                     .. "  (" .. spellID .. ")")
                 row:Show()
             else

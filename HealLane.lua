@@ -107,6 +107,7 @@ local DATABASE_VERSION = 2
 local function Init()
     if type(HealLaneDB) ~= "table" then HealLaneDB = {} end
     if type(HealLaneProfileDB) ~= "table" then HealLaneProfileDB = {} end
+    HealLaneDB.language = HealLane.GetLanguage()
     if type(HealLaneProfileDB.profiles) ~= "table" then HealLaneProfileDB.profiles = {} end
     local db = HealLaneDB
     if type(db.clicks) ~= "table" then db.clicks = HealLane.Copy(HealLane.DEFAULTS.clicks) end
@@ -290,7 +291,7 @@ end
 function HealLane.SaveProfile(name)
     HealLane.CapturePvpChanges()
     name = HealLane.CreateProfileName(name)
-    if not name then return false, "Enter a profile name." end
+    if not name then return false, HealLane.L("Enter a profile name.") end
     HealLaneProfileDB.profiles[name] = HealLane.CreateProfileSnapshot(HealLane.baseDB or HealLane.S)
     HealLane.baseDB.profileName = name
     HealLane.profileBaseline = HealLane.Copy(HealLaneProfileDB.profiles[name])
@@ -454,8 +455,10 @@ end
 function HealLane.ResetAll()
     local db = HealLane.S
     if not db then return end
+    local language = db.language or "enUS"
     wipe(db)
     HealLane.Merge(db, HealLane.DEFAULTS)
+    db.language = language
     db.ver = DATABASE_VERSION
     HealLane.EnsureClickSets()
     if type(db.clickSets) == "table" and not db.clickSets["Default"] then

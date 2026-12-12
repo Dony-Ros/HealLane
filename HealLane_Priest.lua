@@ -267,13 +267,13 @@ local function GetAbsorbAmount(unit)
     if apiError and not HealLane.priestAbsorbApiWarning then
         HealLane.priestAbsorbApiWarning = true
         if DEFAULT_CHAT_FRAME then
-            DEFAULT_CHAT_FRAME:AddMessage("HealLane: could not read Priest absorb prediction: " .. tostring(apiError))
+            DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: could not read Priest absorb prediction: %s"):format(tostring(apiError)))
         end
     elseif not UnitGetTotalAbsorbs and not (calculator and type(calculator.GetAbsorbs) == "function")
         and not HealLane.priestAbsorbApiWarning then
         HealLane.priestAbsorbApiWarning = true
         if DEFAULT_CHAT_FRAME then
-            DEFAULT_CHAT_FRAME:AddMessage("HealLane: absorb prediction is unavailable on this client.")
+            DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: absorb prediction is unavailable on this client."))
         end
     end
     return amount

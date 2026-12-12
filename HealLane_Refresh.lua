@@ -304,25 +304,25 @@ function HealLane.CanTrackTemporaryUnit(unit)
 end
 function HealLane.TrackTemporaryUnit(expectedGUID)
     if not (HealLane.S and HealLane.S.showTempTarget and not InCombatLockdown()) then
-        return false, "Enable Show Temporary Target Frame and select a friendly unit out of combat."
+        return false, HealLane.L("Enable Show Temporary Target Frame and select a friendly unit out of combat.")
     end
     local unit
     if HealLane.GetSpecialUnitMethod() == "nameplate" then
         if not HealLane.nameplateEventsSupported then
-            return false, "Nameplate tracking is unavailable on this client."
+            return false, HealLane.L("Nameplate tracking is unavailable on this client.")
         end
         unit = HealLane.FindNameplateUnit and HealLane.FindNameplateUnit(expectedGUID)
         if not unit then
-            return false, "The selected unit does not have an active nameplate."
+            return false, HealLane.L("The selected unit does not have an active nameplate.")
         end
     else
         unit = "focus"
         if UnitGUIDString(unit) ~= expectedGUID then
-            return false, "The selected unit was not set as your focus."
+            return false, HealLane.L("The selected unit was not set as your focus.")
         end
     end
     if not IsFriendlyUnit(unit) or UnitGUIDString(unit) ~= expectedGUID then
-        return false, "The selected unit is no longer available."
+        return false, HealLane.L("The selected unit is no longer available.")
     end
     HealLane.trackedTempGUID = expectedGUID
     HealLane.trackedTempToken = unit
@@ -623,7 +623,7 @@ function HealLane.Refresh()
     rows = math.max(rows, 1)
     HealLane.parentFrame:SetWidth((S.width + S.padding) * math.min(roleColumns, total) - S.padding + HealLane.OUTER * 2)
     HealLane.parentFrame:SetHeight((S.height + S.padding) * rows - S.padding + HealLane.OUTER * 2 + (S.locked and 0 or 16))
-    HealLane.handleText:SetText(sim > 0 and "Options - simulation" or "Options")
+    HealLane.handleText:SetText(HealLane.L(sim > 0 and "Options - simulation" or "Options"))
     local solo = sim == 0 and not raid and HealLane.NumParty() == 0
     if S.hideSolo and solo and S.locked then HealLane.parentFrame:Hide() else HealLane.parentFrame:Show() end
     HealLane.ApplyVisuals()

@@ -39,7 +39,7 @@ local function SecureFocusMenuEntry(key, unit, text, afterFocus, checked)
                     entry.afterFocus(expectedGUID)
                 end
             else
-                DEFAULT_CHAT_FRAME:AddMessage("HealLane: Could not set focus to the selected unit.")
+                DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: Could not set focus to the selected unit."))
             end
             CloseDropDownMenus()
         end)
@@ -241,7 +241,7 @@ function HealLane.ShowRoleMenu(btn)
         local tracked = HealLane.IsTrackedTemporaryUnit and HealLane.IsTrackedTemporaryUnit(unit)
         if tracked then
             local untrackInfo = UIDropDownMenu_CreateInfo()
-            untrackInfo.text = "Remove from Frame"
+            untrackInfo.text = HealLane.L("Remove from Frame")
             untrackInfo.checked = true
             untrackInfo.isNotRadio = true
             untrackInfo.func = HealLane.UntrackTemporaryUnit
@@ -251,13 +251,13 @@ function HealLane.ShowRoleMenu(btn)
             local trackInfo = UIDropDownMenu_CreateInfo()
             trackInfo.notCheckable = true
             if HealLane.GetSpecialUnitMethod() == "nameplate" then
-                trackInfo.text = "Add to Frame"
+                trackInfo.text = HealLane.L("Add to Frame")
                 trackInfo.func = function()
                     local ok, err = HealLane.TrackTemporaryUnit(guid)
                     if not ok then
-                        DEFAULT_CHAT_FRAME:AddMessage("HealLane: " .. tostring(err))
+                        DEFAULT_CHAT_FRAME:AddMessage("HealLane: " .. HealLane.L(tostring(err)))
                     else
-                        DEFAULT_CHAT_FRAME:AddMessage("HealLane: Unit added to frame using its nameplate.")
+                        DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: Unit added to frame using its nameplate."))
                     end
                 end
             else
@@ -265,13 +265,13 @@ function HealLane.ShowRoleMenu(btn)
                     "Add to Frame", function(expectedGUID)
                     local ok, err = HealLane.TrackTemporaryUnit(expectedGUID)
                     if not ok then
-                        DEFAULT_CHAT_FRAME:AddMessage("HealLane: " .. tostring(err))
+                        DEFAULT_CHAT_FRAME:AddMessage("HealLane: " .. HealLane.L(tostring(err)))
                     else
-                        DEFAULT_CHAT_FRAME:AddMessage("HealLane: Unit added to frame and set as focus.")
+                        DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: Unit added to frame and set as focus."))
                     end
                 end, false)
                 if not trackInfo.customFrame then
-                    trackInfo.text = "Focus action unavailable on this client"
+                    trackInfo.text = HealLane.L("Focus action unavailable on this client")
                     trackInfo.disabled = true
                     trackInfo.notCheckable = true
                 end
@@ -279,7 +279,7 @@ function HealLane.ShowRoleMenu(btn)
             UIDropDownMenu_AddButton(trackInfo, level)
         end
         local tankInfo = UIDropDownMenu_CreateInfo()
-        tankInfo.text = manualRole == "TANK" and "Remove tank" or "Add tank"
+        tankInfo.text = HealLane.L(manualRole == "TANK" and "Remove tank" or "Add tank")
         tankInfo.func = function()
             if guid then
                 S.roleOverrides = S.roleOverrides or {}
@@ -296,7 +296,7 @@ function HealLane.ShowRoleMenu(btn)
         end
         UIDropDownMenu_AddButton(tankInfo, level)
         local healerInfo = UIDropDownMenu_CreateInfo()
-        healerInfo.text = manualRole == "HEALER" and "Remove heal" or "Add heal"
+        healerInfo.text = HealLane.L(manualRole == "HEALER" and "Remove heal" or "Add heal")
         healerInfo.func = function()
             if guid then
                 S.roleOverrides = S.roleOverrides or {}
@@ -315,14 +315,14 @@ function HealLane.ShowRoleMenu(btn)
         local focusInfo = UIDropDownMenu_CreateInfo()
         focusInfo.notCheckable = true
         if InCombatLockdown() then
-            focusInfo.text = "Set Focus is unavailable during combat"
+            focusInfo.text = HealLane.L("Set Focus is unavailable during combat")
             focusInfo.disabled = true
         else
             focusInfo.customFrame = SecureFocusMenuEntry("set", unit, "Set Focus", function()
-                DEFAULT_CHAT_FRAME:AddMessage("HealLane: Focus set.")
+                DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: Focus set."))
             end)
             if not focusInfo.customFrame then
-                focusInfo.text = "Focus action unavailable on this client"
+                focusInfo.text = HealLane.L("Focus action unavailable on this client")
                 focusInfo.disabled = true
             end
         end

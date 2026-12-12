@@ -11,7 +11,7 @@ function HealLane.BuildHotsTab(page)
             local count = 0
             for _ in pairs(hots) do count = count + 1 end
             if count >= MAXROWS and not hots[entry.name] then
-                DEFAULT_CHAT_FRAME:AddMessage("HealLane: HoT list is full (" .. MAXROWS .. ")")
+                DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: HoT list is full (%s)"):format(MAXROWS))
                 return
             end
             hots[entry.name] = true
@@ -32,14 +32,14 @@ function HealLane.BuildHotsTab(page)
         if query == "" then return end
         local spellName = HealLane.GetSpellInfo(tonumber(query) or query)
         if not spellName or spellName == "" then
-            DEFAULT_CHAT_FRAME:AddMessage("HealLane: Spell not found. Enter a valid spell name or ID.")
+            DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: Spell not found. Enter a valid spell name or ID."))
             return
         end
         local hots = Settings().hots
         local count = 0
         for _ in pairs(hots) do count = count + 1 end
         if count >= MAXROWS and not hots[spellName] then
-            DEFAULT_CHAT_FRAME:AddMessage("HealLane: HoT list is full (" .. MAXROWS .. ")")
+            DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: HoT list is full (%s)"):format(MAXROWS))
             return
         end
         hots[spellName] = true

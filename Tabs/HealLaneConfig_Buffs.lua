@@ -21,9 +21,10 @@ function HealLane.BuildBuffsTab(page)
         for _, option in ipairs(HealLane.BUFF_TARGETS) do
             if selected[option[1]] then count = count + 1 end
         end
-        if count == 0 then return "Select targets..." end
-        if selected.any then return "Anyone" end
-        return count == 1 and "1 target selected" or count .. " targets selected"
+        if count == 0 then return HealLane.L("Select targets...") end
+        if selected.any then return HealLane.L("Anyone") end
+        if count == 1 then return HealLane.L("1 target selected") end
+        return HealLane.L("%s targets selected"):format(count)
     end
     local function UpdateTargetDropdown(row)
         if row.targetDropdown then row.targetDropdown:Refresh() end
@@ -67,7 +68,7 @@ function HealLane.BuildBuffsTab(page)
 
         local title = HealLane.CreateFontString(advancedWindow, nil, "OVERLAY", "GameFontNormalLarge")
         title:SetPoint("TOP", 0, -16)
-        title:SetText("Advanced Smart Buff Rules")
+        title:SetText(HealLane.L("Advanced Smart Buff Rules"))
         HealLane.ConfigUI:StyleText(title)
         local close = CreateFrame("Button", nil, advancedWindow, "UIPanelCloseButton")
         close:SetPoint("TOPRIGHT", -6, -6)
@@ -75,18 +76,18 @@ function HealLane.BuildBuffsTab(page)
         note:SetPoint("TOPLEFT", 20, -42)
         note:SetWidth(565)
         note:SetJustifyH("LEFT")
-        note:SetText("Rules are checked from top to bottom. The first rule matching its target and condition is used; if its buff is already active, lower rules are not tried. Buffs from any caster count as present.")
+        note:SetText(HealLane.L("Rules are checked from top to bottom. The first rule matching its target and condition is used; if its buff is already active, lower rules are not tried. Buffs from any caster count as present."))
         HealLane.ConfigUI:StyleText(note)
 
         H.AddButton(advancedWindow, "Add Rule...", 20, -66, 130, function()
             local rules = AdvancedRules()
             if #rules >= MAX_ADVANCED_RULES then
-                DEFAULT_CHAT_FRAME:AddMessage("HealLane: Advanced buff rules are full (" .. MAX_ADVANCED_RULES .. ")")
+                DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: Advanced buff rules are full (%s)"):format(MAX_ADVANCED_RULES))
                 return
             end
             H.OpenPicker(false, "Add Advanced Buff Rule", function(entry)
                 if entry.kind ~= "spell" then
-                    DEFAULT_CHAT_FRAME:AddMessage("HealLane: Choose a spell for an advanced buff rule.")
+                    DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: Choose a spell for an advanced buff rule."))
                     return
                 end
                 rules[#rules + 1] = {
@@ -154,14 +155,15 @@ function HealLane.BuildBuffsTab(page)
             SaveAdvancedRules()
         end
         local function TargetSummary(rule)
-            if not rule then return "Select targets..." end
+            if not rule then return HealLane.L("Select targets...") end
             local count = 0
             for _, option in ipairs(HealLane.BUFF_ADVANCED_TARGETS) do
                 if IsRuleTargetSelected(rule, option[1]) then count = count + 1 end
             end
-            if count == 0 then return "Select targets..." end
-            if rule.targets.any then return "Anyone" end
-            return count == 1 and "1 target selected" or count .. " targets selected"
+            if count == 0 then return HealLane.L("Select targets...") end
+            if rule.targets.any then return HealLane.L("Anyone") end
+            if count == 1 then return HealLane.L("1 target selected") end
+            return HealLane.L("%s targets selected"):format(count)
         end
         local function MakeSmallButton(parent, text, x, width, onClick)
             local button = HealLane.ConfigUI:CreateButton(parent, text, width, 20, onClick)
@@ -186,7 +188,7 @@ function HealLane.BuildBuffsTab(page)
                     if condition == "always" then
                         row.conditionSpell:Hide()
                     else
-                        row.conditionSpell:SetText(rule.conditionSpell or "Choose buff...")
+                        row.conditionSpell:SetText(rule.conditionSpell or HealLane.L("Choose buff..."))
                         row.conditionSpell:Show()
                     end
                     row.up:SetShown(i > 1)
@@ -229,7 +231,7 @@ function HealLane.BuildBuffsTab(page)
                 if not row.rule then return end
                 H.OpenPicker(false, "Choose Required Buff", function(entry)
                     if entry.kind ~= "spell" then
-                        DEFAULT_CHAT_FRAME:AddMessage("HealLane: Choose a spell for the buff condition.")
+                        DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: Choose a spell for the buff condition."))
                         return
                     end
                     row.rule.conditionSpell = entry.name
@@ -277,7 +279,7 @@ function HealLane.BuildBuffsTab(page)
             local count = 0
             for _ in pairs(S.trackBuffs) do count = count + 1 end
             if count >= MAXROWS and not S.trackBuffs[e.name] then
-                DEFAULT_CHAT_FRAME:AddMessage("HealLane: Buff tracking list is full (" .. MAXROWS .. ")")
+                DEFAULT_CHAT_FRAME:AddMessage(HealLane.L("HealLane: Buff tracking list is full (%s)"):format(MAXROWS))
                 return
             end
             S.trackBuffs[e.name] = TargetOf(e.name)

@@ -3,6 +3,13 @@
   xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
   <!-- Shared constants must load first. -->
   <Script file="HealLane_Constants.lua" />
+  <Script file="HealLane_Localization.lua" />
+  <Script file="Locale/enUS.lua" />
+  <Script file="Locale/ptBR.lua" />
+  <Script file="Locale/esES.lua" />
+  <Script file="Locale/koKR.lua" />
+  <Script file="Locale/zhCN.lua" />
+  <Script file="Locale/ruRU.lua" />
   <!-- Core: HealLane namespace, helpers, saved vars, event frame. -->
   <Script file="HealLane.lua" />
   <!-- Feature modules (order matters only for the module-level hooks they export). -->

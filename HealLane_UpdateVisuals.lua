@@ -302,7 +302,7 @@ function HealLane.UpdateHealth(btn)
         bar.fill:SetAlpha(0.5)
         bar:Show()
         if HealLane.S.hpMode ~= "none" then
-            btn.hpText:SetText(isDead and "Dead" or "Offline")
+            btn.hpText:SetText(HealLane.L(isDead and "Dead" or "Offline"))
             btn.hpText:Show()
         else
             btn.hpText:Hide()
