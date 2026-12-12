@@ -78,8 +78,13 @@ function HealLane.NumParty()
     return GetNumPartyMembers and GetNumPartyMembers() or 0
 end
 function HealLane.NumRaid()
-    if IsInRaid then return IsInRaid() and GetNumGroupMembers() or 0 end
-    return GetNumRaidMembers and GetNumRaidMembers() or 0
+    local count
+    if IsInRaid then
+        count = IsInRaid() and GetNumGroupMembers() or 0
+    else
+        count = GetNumRaidMembers and GetNumRaidMembers() or 0
+    end
+    return tonumber(count) or 0
 end
 function HealLane.CreateBackdropFrame(frameType, name, parent, template)
     if BackdropTemplateMixin then
@@ -491,6 +496,7 @@ local function OnUpdate(_, elapsed)
             HealLane.Refresh()
         end
     end
+    HealLane.UpdateReadyCheckExpiry()
     if db.showTempTarget then
         -- Determine whether a temp-target button would be added, using
         -- only non-secret boolean APIs (UnitName on a hostile NPC returns
@@ -547,7 +553,8 @@ local function RegisterFrameEvent(eventName)
     end
     return false, err
 end
-for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_ENABLED" }) do
+for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
+    "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
     local registered, err = RegisterFrameEvent(event)
     if not registered then
         error("HealLane could not register event " .. event .. ": " .. tostring(err))
@@ -561,7 +568,8 @@ for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_MEMBERS_CHANGED", "RAID_R
     "UNIT_MAXHEALTH", "UNIT_FLAGS", "UNIT_CONNECTION", "UNIT_THREAT_SITUATION_UPDATE",
     "UNIT_THREAT_LIST_UPDATE", "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED",
     "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_DELAYED",
-    "RAID_TARGET_UPDATE", "UNIT_PET", "UNIT_AURA", "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_PREDICTION" }) do
+    "RAID_TARGET_UPDATE", "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED", "UNIT_PET", "UNIT_AURA",
+    "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_PREDICTION", "INCOMING_RESURRECT_CHANGED" }) do
     RegisterFrameEvent(event)
 end
 function HealLane.RegisterEvent(eventName, callback)
@@ -586,6 +594,9 @@ function HealLane.PLAYER_REGEN_ENABLED()
     else
         HealLane.ApplyVisuals()
     end
+end
+function HealLane.PLAYER_REGEN_DISABLED()
+    HealLane.ClearReadyCheck()
 end
 function HealLane.PLAYER_TARGET_CHANGED()
     local db = HealLane.S

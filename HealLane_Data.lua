@@ -127,7 +127,7 @@ function HealLane.RealData(btn)
         local unitInCombat = UnitAffectingCombat and UnitAffectingCombat(unit)
         local canCheckCombat = S.checkBuffsInCombat
             or (not HealLane.IsSecretValue(unitInCombat) and not unitInCombat)
-        if S.monitorMissingBuffs and S.trackBuffs and next(S.trackBuffs) and not btn.isPet
+        if S.monitorMissingBuffs and HealLane.HasConfiguredBuffRules(S) and not btn.isPet
             and UnitIsVisible(unit)
             and canCheckCombat then
             local buffs = {}
@@ -145,12 +145,7 @@ function HealLane.RealData(btn)
                 end
             end
             if completeScan then
-                for buffName, target in pairs(S.trackBuffs) do
-                    if HealLane.BuffTargetMatches(btn, target) and HealLane.BuffLacking(buffs, buffName) then
-                        btn.missingBuff = true
-                        break
-                    end
-                end
+                btn.missingBuff = HealLane.GetMissingBuffSpell(btn, buffs, S) ~= nil
             end
         end
         btn.nh = 0

@@ -143,7 +143,11 @@ function ConfigUI:CreateMultiDropdown(parent, name, width, options, getSummary, 
     if library and library.CreateMultiDropdown then
         local values = {}
         for _, option in ipairs(options) do
-            values[#values + 1] = { value = option, label = option }
+            if type(option) == "table" then
+                values[#values + 1] = { value = option[1], label = option[2] }
+            else
+                values[#values + 1] = { value = option, label = option }
+            end
         end
         return library:CreateMultiDropdown(parent, self:GetColors(), values, isSelected, onToggle, getSummary, width)
     end
@@ -154,9 +158,14 @@ function ConfigUI:CreateMultiDropdown(parent, name, width, options, getSummary, 
     end
     UIDropDownMenu_Initialize(dropdown, function(_, level)
         for _, option in ipairs(options) do
-            local item = option
+            local item, label
+            if type(option) == "table" then
+                item, label = option[1], option[2]
+            else
+                item, label = option, option
+            end
             local info = UIDropDownMenu_CreateInfo()
-            info.text = item
+            info.text = label
             info.isNotRadio = true
             info.keepShownOnClick = true
             info.checked = function() return isSelected(item) end

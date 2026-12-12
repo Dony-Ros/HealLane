@@ -5,9 +5,12 @@ HealLane is designed as a focused, independent addon for healers and group-orien
 - Click-cast spells, macros, and unit actions using mouse buttons and modifier keys, with optional per-click spell rank selection and automatic rank lowering for supported spells on low-level units.
 - Track configured healing-over-time effects (HoTs) on party and raid members.
 - Monitor selected buffs and highlight units that are missing them.
+- Optionally configure ordered smart-buff rules by role or class, with each rule gated on another buff being present or absent.
 - Show debuffs and configure smart dispels for supported debuff types.
+- Show a resurrection icon on dead or ghost units when the game reports an incoming resurrection.
 - Smart Cast can cast a configured resurrection spell when clicking a dead unit, or a configured buff or dispel when appropriate.
 - Display party and raid health frames with configurable layout, health text, role and raid-target icons, range fading, and optional incoming-heal indicators. The Hover outline color also marks the unit matching your current target.
+- Show waiting, ready, and not-ready markers on unit frames during a ready check; markers clear one minute after the check finishes or when combat begins.
 - Priest characters get a **Priest** tab to outline units affected by Weakened Soul (spell ID 6788) and show absorbs as a full-height segment appended to the health bar.
 ## Installation
 1. Copy the `HealLane` folder into your WoW `Interface/AddOns` directory.
@@ -20,9 +23,10 @@ This version supports the WoW Forever v1.60.1.70790 interface (`16001`), as well
 - In **Clicks**, choose a modifier and assign an action to each mouse button. Spell assignments default to max rank; use the adjacent rank menu to choose a specific rank. The optional auto-downrank setting uses the inferred rule that a target can receive a spell rank learned up to 10 levels above their level. It is off by default, only covers spells in the built-in WoW: Forever table, and updates secure click bindings out of combat; unlisted spells keep their configured rank.
 - Use the **Scroll Up** and **Scroll Down** rows in **Clicks** to bind the Role menu to wheel directions and modifiers. Existing Shift+wheel role-menu behavior is preserved by default; wheel rows support the Role menu action only.
 - In **HoTs**, add the spells you want to track.
-- In **Buffs**, add buffs to monitor; missing buffs can be highlighted and handled by Smart Cast.
+- In **Buffs**, add buffs to monitor; missing buffs can be highlighted and handled by Smart Cast. Enable **Use advanced smart buff rules** to configure ordered per-spell targets and present/absent buff conditions. The first matching rule is used, and auras from any caster count as present.
 - In **General > Font**, choose a font face and adjust text size, outline, shadow, and monochrome rendering for unit names and health values.
-- In **Appearance > General**, set distance fade thresholds outdoors. In instances, WoW does not expose exact unit distances; **Instance out-of-range alpha** (default `0.05`) controls the strong fade for out-of-range or unchecked group units.
+- In **Appearance > General**, choose how special units are tracked: **Focus** is the reliable default; **Nameplate** is best-effort, requires an active nameplate, and never sets Focus. With **Show Temporary Target Frame** enabled, use the Role menu's **Add to Frame** / **Remove from Frame** actions for friendly units. Set distance fade thresholds outdoors; in instances, WoW does not expose exact unit distances, so **Instance out-of-range alpha** (default `0.05`) controls the strong fade for out-of-range or unchecked group units.
+- In **Appearance > Sorting**, Within each role defaults to **Default order**, Role layout defaults to **Continuous**, and Fill direction defaults to **Down, then across**. Choose **Spread**, **By role**, or **Continuous**. The **Columns** setting controls the available grid width; the preview follows Frame Layout Direction from **Appearance > General** and supports 5, 10, 15, 25, or 40 players.
 - In **Cure**, add dispel spells and select the debuff types each spell can remove.
 - In **Debuffs**, add spell IDs to ignore; ignored auras do not show an icon or affect the bar color.
 - On a Priest, use the **Priest** tab to configure the Weakened Soul outline and the absorb segment on the health bar.

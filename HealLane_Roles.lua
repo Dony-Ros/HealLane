@@ -1,5 +1,71 @@
 -- Role detection, role icons, and the Shift+wheel role menu.
 local HealLane = HealLane
+local focusMenuEntries = {}
+local function SecureFocusMenuEntry(key, unit, text, afterFocus, checked)
+    if not UIDropDownCustomMenuEntryMixin or not UIDropDownMenu_RegisterCustomFrame then
+        return nil
+    end
+    local entry = focusMenuEntries[key]
+    if not entry then
+        entry = CreateFrame("Frame", nil, UIParent, "UIDropDownCustomMenuEntryTemplate")
+        entry:SetHeight(18)
+        entry.highlight = entry:CreateTexture(nil, "BACKGROUND")
+        entry.highlight:SetAllPoints(entry)
+        entry.highlight:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+        entry.highlight:SetBlendMode("ADD")
+        entry.highlight:SetAlpha(0.35)
+        entry.highlight:Hide()
+        entry.check = entry:CreateTexture(nil, "OVERLAY")
+        entry.check:SetSize(14, 14)
+        entry.check:SetPoint("LEFT", entry, "LEFT", 2, 0)
+        entry.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+        entry.check:Hide()
+        entry.label = entry:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmallLeft")
+        entry.label:SetPoint("LEFT", entry, "LEFT", 20, 0)
+        entry.action = CreateFrame("Button", nil, entry, "SecureActionButtonTemplate")
+        entry.action:SetAllPoints(entry)
+        entry.action:SetAttribute("type1", "focus")
+        entry.action:SetAttribute("useOnKeyDown", false)
+        entry.action:RegisterForClicks("LeftButtonUp")
+        entry.OnSetOwningButton = function(self)
+            self:SetFrameLevel(self.owningButton:GetFrameLevel() + 1)
+            self.action:SetFrameLevel(self:GetFrameLevel() + 1)
+        end
+        entry.action:HookScript("PostClick", function()
+            local expectedGUID = entry.expectedGUID
+            local focusedGUID = UnitGUID("focus")
+            if not HealLane.IsSecretValue(focusedGUID) and focusedGUID == expectedGUID then
+                if entry.afterFocus then
+                    entry.afterFocus(expectedGUID)
+                end
+            else
+                DEFAULT_CHAT_FRAME:AddMessage("HealLane: Could not set focus to the selected unit.")
+            end
+            CloseDropDownMenus()
+        end)
+        entry.action:HookScript("OnEnter", function()
+            entry.highlight:Show()
+        end)
+        entry.action:HookScript("OnLeave", function()
+            entry.highlight:Hide()
+        end)
+        focusMenuEntries[key] = entry
+    end
+    entry.expectedGUID = UnitGUID(unit)
+    if HealLane.IsSecretValue(entry.expectedGUID) or type(entry.expectedGUID) ~= "string" then
+        return nil
+    end
+    entry.afterFocus = afterFocus
+    entry.label:SetText(text)
+    entry:SetWidth(entry.label:GetStringWidth() + 28)
+    if checked then
+        entry.check:Show()
+    else
+        entry.check:Hide()
+    end
+    entry.action:SetAttribute("unit", unit)
+    return entry
+end
 local function NormalizeRole(role)
     if type(role) ~= "string" or HealLane.IsSecretValue(role) then return nil end
     role = string.upper(role)
@@ -172,6 +238,46 @@ function HealLane.ShowRoleMenu(btn)
     if HealLane.IsSecretValue(guid) or type(guid) ~= "string" then guid = nil end
     local manualRole = guid and S.roleOverrides and S.roleOverrides[guid]
     UIDropDownMenu_Initialize(roleMenuFrame, function(self, level)
+        local tracked = HealLane.IsTrackedTemporaryUnit and HealLane.IsTrackedTemporaryUnit(unit)
+        if tracked then
+            local untrackInfo = UIDropDownMenu_CreateInfo()
+            untrackInfo.text = "Remove from Frame"
+            untrackInfo.checked = true
+            untrackInfo.isNotRadio = true
+            untrackInfo.func = HealLane.UntrackTemporaryUnit
+            UIDropDownMenu_AddButton(untrackInfo, level)
+        elseif S.showTempTarget and HealLane.CanTrackTemporaryUnit
+            and HealLane.CanTrackTemporaryUnit(unit) then
+            local trackInfo = UIDropDownMenu_CreateInfo()
+            trackInfo.notCheckable = true
+            if HealLane.GetSpecialUnitMethod() == "nameplate" then
+                trackInfo.text = "Add to Frame"
+                trackInfo.func = function()
+                    local ok, err = HealLane.TrackTemporaryUnit(guid)
+                    if not ok then
+                        DEFAULT_CHAT_FRAME:AddMessage("HealLane: " .. tostring(err))
+                    else
+                        DEFAULT_CHAT_FRAME:AddMessage("HealLane: Unit added to frame using its nameplate.")
+                    end
+                end
+            else
+                trackInfo.customFrame = SecureFocusMenuEntry("track", unit,
+                    "Add to Frame", function(expectedGUID)
+                    local ok, err = HealLane.TrackTemporaryUnit(expectedGUID)
+                    if not ok then
+                        DEFAULT_CHAT_FRAME:AddMessage("HealLane: " .. tostring(err))
+                    else
+                        DEFAULT_CHAT_FRAME:AddMessage("HealLane: Unit added to frame and set as focus.")
+                    end
+                end, false)
+                if not trackInfo.customFrame then
+                    trackInfo.text = "Focus action unavailable on this client"
+                    trackInfo.disabled = true
+                    trackInfo.notCheckable = true
+                end
+            end
+            UIDropDownMenu_AddButton(trackInfo, level)
+        end
         local tankInfo = UIDropDownMenu_CreateInfo()
         tankInfo.text = manualRole == "TANK" and "Remove tank" or "Add tank"
         tankInfo.func = function()
@@ -207,12 +313,17 @@ function HealLane.ShowRoleMenu(btn)
         end
         UIDropDownMenu_AddButton(healerInfo, level)
         local focusInfo = UIDropDownMenu_CreateInfo()
-        focusInfo.text = "Set Focus"
-        focusInfo.func = function()
-            if InCombatLockdown() then
-                DEFAULT_CHAT_FRAME:AddMessage("HealLane: Set Focus is unavailable during combat.")
-            elseif FocusUnit then
-                FocusUnit(unit)
+        focusInfo.notCheckable = true
+        if InCombatLockdown() then
+            focusInfo.text = "Set Focus is unavailable during combat"
+            focusInfo.disabled = true
+        else
+            focusInfo.customFrame = SecureFocusMenuEntry("set", unit, "Set Focus", function()
+                DEFAULT_CHAT_FRAME:AddMessage("HealLane: Focus set.")
+            end)
+            if not focusInfo.customFrame then
+                focusInfo.text = "Focus action unavailable on this client"
+                focusInfo.disabled = true
             end
         end
         UIDropDownMenu_AddButton(focusInfo, level)

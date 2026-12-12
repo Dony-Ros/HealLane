@@ -9,6 +9,7 @@ local function SmartCast_PreClick(self, button, down)
         HealLane.pendingClickTarget = { unit = unit, time = GetTime() }
     end
     if not unit or self.sim or InCombatLockdown() then return end
+    local isSelf = UnitIsUnit(unit, "player")
     local isGroupUnit = unit ~= "target" or UnitInParty(unit) or UnitInRaid(unit)
     if S.smartCast then
         -- 1. Resurrection (Dead check)
@@ -53,7 +54,8 @@ local function SmartCast_PreClick(self, button, down)
         local unitInCombat = UnitAffectingCombat and UnitAffectingCombat(unit)
         local canCheckCombat = S.checkBuffsInCombat
             or (not HealLane.IsSecretValue(unitInCombat) and not unitInCombat)
-        if HealLane.CanScanAuras() and S.monitorMissingBuffs and S.trackBuffs and next(S.trackBuffs) and UnitIsVisible(unit)
+        if HealLane.CanScanAuras() and S.monitorMissingBuffs and HealLane.HasConfiguredBuffRules(S)
+            and UnitIsVisible(unit)
             and canCheckCombat then
             local buffs = {}
             local completeScan = true
@@ -70,16 +72,13 @@ local function SmartCast_PreClick(self, button, down)
                 end
             end
             if completeScan then
-                for buffName, target in pairs(S.trackBuffs) do
-                    if HealLane.BuffTargetMatches(self, target) and HealLane.BuffLacking(buffs, buffName) then
-                        if HealLane.IsSpellInRange(buffName, unit) then
-                            local rank = HealLane.GetSpellRankForUnit(buffName, unit)
-                            local spellName = rank and (buffName .. "(" .. rank .. ")") or buffName
-                            self:SetAttribute("type1", "macro")
-                            self:SetAttribute("macrotext1", HealLane.CastMacro(spellName, unit))
-                            return
-                        end
-                    end
+                local buffName = HealLane.GetMissingBuffSpell(self, buffs, S)
+                if buffName and (isSelf or HealLane.IsSpellInRange(buffName, unit)) then
+                    local rank = HealLane.GetSpellRankForUnit(buffName, unit)
+                    local spellName = rank and (buffName .. "(" .. rank .. ")") or buffName
+                    self:SetAttribute("type1", "macro")
+                    self:SetAttribute("macrotext1", HealLane.CastMacro(spellName, unit))
+                    return
                 end
             end
         end
@@ -98,7 +97,7 @@ local function SmartCast_PreClick(self, button, down)
             if rangeSpell ~= clickSpell then break end
         end
     end
-    if clickSpell and (not UnitIsVisible(unit) or HealLane.IsSpellInRange(rangeSpell, unit) == false) then
+    if clickSpell and (not UnitIsVisible(unit) or (not isSelf and HealLane.IsSpellInRange(rangeSpell, unit) == false)) then
         self:SetAttribute("type1", nil)
         self:SetAttribute("macrotext1", nil)
     end

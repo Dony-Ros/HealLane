@@ -72,6 +72,7 @@ HealLane.DEFAULTS = {
     showPlayer = true,
     hideSolo = false,
     showHots = true,
+    specialUnitMethod = "focus",
     debuffBorder = true,
     buffBorder = true,
     aggroHighlight = true,
@@ -134,6 +135,9 @@ HealLane.DEFAULTS = {
     priestAbsorbColor = { 0.2, 0.65, 1 },
     hotLookahead = 3,
     sortByRole = true,
+    sortWithin = "none",
+    sortFill = "down",
+    roleLayoutMode = "continuous",
     roleOverrides = {},
     debuffCurseColor = { 1, 0.45, 0.05 },
     debuffPoisonColor = { 0, 0.35, 0.15 },
@@ -158,6 +162,8 @@ HealLane.DEFAULTS = {
     ignoredDebuffs = {},
     resSpell = "",
     trackBuffs = {},
+    advancedBuffsEnabled = false,
+    advancedBuffRules = {},
     monitorMissingBuffs = true,
     buffExpireWarn = 0,
     checkBuffsInCombat = false,
@@ -175,6 +181,10 @@ HealLane.DEFAULTS = {
     chatRoleIcons = false,
     nameAlert = false,
 }
+function HealLane.GetSpecialUnitMethod(settings)
+    settings = settings or HealLane.S
+    return settings and settings.specialUnitMethod == "nameplate" and "nameplate" or "focus"
+end
 -- WoW: Forever rank learning levels used by the optional target-level rank rule.
 HealLane.SPELL_RANK_LEARN_LEVELS = {
     ["Chain Heal"] = { 40, 46, 54 },
@@ -205,7 +215,6 @@ HealLane.KNOWN_HOTS = {
     ["Beacon of Light"] = true,
     ["Sacred Shield"] = true,
 }
-HealLane.MAX_UNITS = 40
 HealLane.MAX_HOTS  = 8
 HealLane.OUTER     = 4
 HealLane.FLAT      = "Interface\\Buttons\\WHITE8x8"
@@ -231,6 +240,22 @@ HealLane.BUFF_TARGETS = {
     { "healer", "Healers only" },
     { "dps", "DPS only" },
     { "self", "Myself only" },
+}
+HealLane.BUFF_ADVANCED_TARGETS = {
+    { "any", "Anyone" },
+    { "tank", "Tanks" },
+    { "healer", "Healers" },
+    { "dps", "DPS" },
+    { "self", "Myself" },
+    { "class:DRUID", "Druid" },
+    { "class:HUNTER", "Hunter" },
+    { "class:MAGE", "Mage" },
+    { "class:PALADIN", "Paladin" },
+    { "class:PRIEST", "Priest" },
+    { "class:ROGUE", "Rogue" },
+    { "class:SHAMAN", "Shaman" },
+    { "class:WARLOCK", "Warlock" },
+    { "class:WARRIOR", "Warrior" },
 }
 HealLane.BUFF_EXPIRE_OPTIONS = {
     { 0, "Off" },
@@ -288,11 +313,77 @@ end
 function HealLane.BuffTargetMatches(btn, target)
     if not target or btn.isPet then return false end
     if target == true or target == "any" then return true end
+    if type(target) == "table" then
+        if target.any then return true end
+        if (target.tank and btn.role == "TANK")
+            or (target.healer and btn.role == "HEALER")
+            or (target.dps and btn.role == "DPS")
+            or (target.self and btn.unit ~= nil and UnitIsUnit(btn.unit, "player")) then
+            return true
+        end
+        local classes = target.classes
+        if type(classes) == "table" and next(classes) then
+            local class = btn.class
+            if not class and btn.unit and UnitClass then
+                local _, unitClass = UnitClass(btn.unit)
+                if not HealLane.IsSecretValue(unitClass) and type(unitClass) == "string" then
+                    class = unitClass
+                end
+            end
+            for classToken, selected in pairs(classes) do
+                if selected and class == classToken then return true end
+            end
+        end
+        return false
+    end
     if target == "tank" then return btn.role == "TANK" end
     if target == "healer" then return btn.role == "HEALER" end
     if target == "dps" then return btn.role == "DPS" end
     if target == "self" then return btn.unit ~= nil and UnitIsUnit(btn.unit, "player") and true or false end
     return true
+end
+function HealLane.BuffPresent(buffs, name)
+    if not buffs or not name or name == "" then return false end
+    if buffs[name] ~= nil then return true end
+    local equivalent = GetWildBuffEquivalent(name)
+    return equivalent ~= nil and buffs[equivalent] ~= nil or false
+end
+function HealLane.FindAdvancedBuffRule(btn, buffs, rules)
+    for _, rule in ipairs(rules or {}) do
+        if rule and rule.spell and rule.spell ~= ""
+            and HealLane.BuffTargetMatches(btn, rule.targets) then
+            local condition = rule.condition or "always"
+            local matches = condition == "always"
+            if (condition == "present" or condition == "absent")
+                and rule.conditionSpell and rule.conditionSpell ~= "" then
+                local present = HealLane.BuffPresent(buffs, rule.conditionSpell)
+                matches = condition == "present" and present
+                    or condition == "absent" and not present
+            end
+            if matches then return rule end
+        end
+    end
+end
+function HealLane.HasConfiguredBuffRules(settings)
+    if not settings then return false end
+    if settings.advancedBuffsEnabled then
+        return type(settings.advancedBuffRules) == "table" and #settings.advancedBuffRules > 0
+    end
+    return type(settings.trackBuffs) == "table" and next(settings.trackBuffs) ~= nil
+end
+function HealLane.GetMissingBuffSpell(btn, buffs, settings)
+    settings = settings or HealLane.S
+    if not settings then return nil end
+    if settings.advancedBuffsEnabled then
+        local rule = HealLane.FindAdvancedBuffRule(btn, buffs, settings.advancedBuffRules)
+        if rule and HealLane.BuffLacking(buffs, rule.spell) then return rule.spell end
+        return nil
+    end
+    for buffName, target in pairs(settings.trackBuffs or {}) do
+        if HealLane.BuffTargetMatches(btn, target) and HealLane.BuffLacking(buffs, buffName) then
+            return buffName
+        end
+    end
 end
 -- ============================================================
 -- Shared mutable state (populated by later modules / init).

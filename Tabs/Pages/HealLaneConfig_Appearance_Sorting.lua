@@ -10,14 +10,28 @@ local CHIPS = {
     DPS = { label = "DPS", color = { 0.95, 0.35, 0.35 }, texture = HealLane.Role_Icons.DPS, tip = "Damage dealers and everyone else" },
     PETS = { label = "Pets", color = { 0.75, 0.55, 0.3 }, texture = "Interface\\Icons\\Ability_Hunter_MendPet", coords = { 0.08, 0.92, 0.08, 0.92 }, tip = "Pet frames" },
     TARGET = { label = "Target", color = { 0.7, 0.7, 0.7 }, texture = "Interface\\Icons\\Ability_Marksmanship", coords = { 0.08, 0.92, 0.08, 0.92 }, tip = "Temporary target frame" },
-    BREAK = { label = "Break", color = { 1, 0.82, 0 }, tip = "Column break", desc = "Everything before it stacks in the first column. Everything after it fills the remaining columns." },
+    BREAK = { label = "Break", color = { 1, 0.82, 0 }, tip = "Section break", desc = "In Spread mode, starts a new row section. Other layout modes ignore it." },
 }
-local SAMPLE = { TANK = 2, PLAYER = 1, HEALER = 3, DPS = 8, PETS = 2, TARGET = 1 }
+local SIMULATION_OPTIONS = {
+    { 5, "5 players" },
+    { 10, "10 players" },
+    { 15, "15 players" },
+    { 25, "25 players" },
+    { 40, "40 players" },
+}
+local SIMULATIONS = {
+    [5] = { TANK = 1, PLAYER = 1, HEALER = 0, DPS = 3, PETS = 0, TARGET = 0 },
+    [10] = { TANK = 2, PLAYER = 1, HEALER = 1, DPS = 6, PETS = 0, TARGET = 0 },
+    [15] = { TANK = 2, PLAYER = 1, HEALER = 2, DPS = 10, PETS = 0, TARGET = 0 },
+    [25] = { TANK = 2, PLAYER = 1, HEALER = 4, DPS = 18, PETS = 0, TARGET = 0 },
+    [40] = { TANK = 2, PLAYER = 1, HEALER = 7, DPS = 30, PETS = 0, TARGET = 0 },
+}
 function HealLane.BuildAppSorting(page)
     local H = HealLane.ConfigHelpers
     local chips, order = {}, {}
     local dragging, dragIndex
     local RefreshPreview
+    local simulationSize = 5
     local function Apply()
         HealLane.MarkOrderDirty()
         HealLane.Refresh()
@@ -25,7 +39,7 @@ function HealLane.BuildAppSorting(page)
     end
     local roleBox = H.Section(page, "Role order", -4, 158)
     H.AddCheck(roleBox, "Enable role sorting", 8, -26, "sortByRole", Apply)
-    H.Tooltip(roleBox.titleButton, "Drag a role to reorder. Roles before the Break share the first column; roles after it fill the remaining columns.")
+    H.Tooltip(roleBox.titleButton, "Drag roles to reorder. Layout mode controls how roles use the Columns setting. The Break chip starts a new section in Spread mode.")
     local track = H.Backdrop("Frame", nil, roleBox)
     track:SetWidth(TRACK_W) track:SetHeight(TRACK_H) track:SetPoint("TOPLEFT", 12, -92)
     track:SetBackdrop({ bgFile = FLAT })
@@ -146,18 +160,31 @@ function HealLane.BuildAppSorting(page)
         SetPortraitTexture(chips.PLAYER.icon, "player")
         Layout()
     end
-    local optionsBox = H.Section(page, "Options", -170, 122)
+    local optionsBox = H.Section(page, "Options", -170, 172)
     H.Field(optionsBox, "Within each role", 20, -30, 140, HealLane.SORT_WITHIN_OPTIONS,
         function() return HealLane.GetSortWithin() end,
         function(v) HealLane.S.sortWithin = v Apply() end)
-    H.Field(optionsBox, "Fill direction", 250, -30, 140, HealLane.SORT_FILL_OPTIONS,
+    local fillDirection = H.Field(optionsBox, "Fill direction", 250, -30, 140, HealLane.SORT_FILL_OPTIONS,
         function() return HealLane.GetSortFill() end,
         function(v) HealLane.S.sortFill = v Apply() end)
-    H.AddCheck(optionsBox, "Reverse order within roles", 8, -84, "sortReverse", Apply)
-    local previewBox = H.Section(page, "Preview", -300, 140)
-    H.Tooltip(previewBox.titleButton, "The sample group uses the Columns setting from Bars.")
-    local offNote = H.Note(previewBox, "Role sorting is off.", 14, -30)
-    local cells = {}
+    H.Tooltip(fillDirection, "Used by the Continuous layout.")
+    local roleLayout = H.Field(optionsBox, "Role layout", 20, -74, 180, HealLane.SORT_LAYOUT_OPTIONS,
+        function() return HealLane.GetRoleLayoutMode() end,
+        function(v) HealLane.S.roleLayoutMode = v Apply() end)
+    H.Tooltip(roleLayout,
+        "Spread: fills sections left-to-right, then wraps to another row.\n\nBy role: gives each role a column; extra roles share the last column.\n\nContinuous: follows Fill direction and ignores Break.")
+    H.AddCheck(optionsBox, "Reverse order within roles", 8, -120, "sortReverse", Apply)
+    local previewBox = H.Section(page, "Preview", -350, 190)
+    H.Tooltip(previewBox.titleButton, "The simulation uses Columns, the selected role layout, and Frame Layout Direction from Appearance > General.")
+    H.Field(previewBox, "Simulation", 14, -30, 140, SIMULATION_OPTIONS,
+        function() return simulationSize end,
+        function(value)
+            value = tonumber(value)
+            simulationSize = SIMULATIONS[value] and value or 5
+            RefreshPreview()
+        end)
+    local offNote = H.Note(previewBox, "Role sorting is off.", 14, -78)
+    local cells, legend = {}, {}
     local legendY = 0
     for _, key in ipairs(KEYS) do
         if key ~= "BREAK" then
@@ -169,12 +196,16 @@ function HealLane.BuildAppSorting(page)
             swatch:SetVertexColor(def.color[1], def.color[2], def.color[3])
             local fs = HealLane.CreateFontString(previewBox, nil, "OVERLAY", "GameFontHighlightSmall")
             fs:SetPoint("LEFT", swatch, "RIGHT", 6, 0)
-            fs:SetText(def.label .. " x" .. SAMPLE[key])
+            fs:SetText(def.label)
             legendY = legendY + 1
+            legend[key] = fs
         end
     end
     RefreshPreview = function()
         local S = HealLane.S
+        for key, label in pairs(legend) do
+            label:SetText(CHIPS[key].label .. " x" .. SIMULATIONS[simulationSize][key])
+        end
         for _, cell in ipairs(cells) do cell:Hide() end
         if not S.sortByRole then
             offNote:Show()
@@ -182,8 +213,8 @@ function HealLane.BuildAppSorting(page)
         end
         offNote:Hide()
         local cols = math.max(tonumber(S.cols) or 1, 1)
-        local sorted, positions, rowCount = HealLane.SortPreview(SAMPLE, cols)
-        local pitch = math.max(math.min(12, math.floor(100 / rowCount)), 4)
+        local sorted, positions, rowCount, columnsUsed = HealLane.SortPreview(SIMULATIONS[simulationSize], cols)
+        local pitch = math.max(math.min(12, math.floor(110 / rowCount)), 1)
         for i, cat in ipairs(sorted) do
             local cell = cells[i]
             if not cell then
@@ -192,10 +223,15 @@ function HealLane.BuildAppSorting(page)
                 cells[i] = cell
             end
             local p, c = positions[i], CHIPS[cat].color
+            local previewColumn = p.col
+            local frameLayoutDirection = S.frameAnchor
+            if frameLayoutDirection == "TOPRIGHT" then
+                previewColumn = columnsUsed - p.col - 1
+            end
             cell:SetVertexColor(c[1], c[2], c[3])
-            cell:SetWidth(20) cell:SetHeight(pitch - 2)
+            cell:SetWidth(20) cell:SetHeight(math.max(pitch - 2, 1))
             cell:ClearAllPoints()
-            cell:SetPoint("TOPLEFT", 14 + p.col * 22, -30 - p.row * pitch)
+            cell:SetPoint("TOPLEFT", 14 + previewColumn * 22, -78 - p.row * pitch)
             cell:Show()
         end
     end

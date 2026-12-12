@@ -17,6 +17,7 @@
   <Script file="HealLane_UpdateVisuals.lua" />
   <Script file="HealLane_Refresh.lua" />
   <Script file="HealLane_Units.lua" />
+  <Script file="HealLane_SpecialUnits.lua" />
   <Script file="HealLane_Priest.lua" />
   <!-- Mods -->
   <Script file="Mods/HealLane_ChatRoles.lua" />

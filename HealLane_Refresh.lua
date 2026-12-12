@@ -112,6 +112,8 @@ function HealLane.UpdateButton(btn)
     HealLane.UpdateHealPrediction(btn, now)
     HealLane.UpdateHoTs(btn, now)
     HealLane.UpdateBuff(btn)
+    HealLane.UpdateUnitReadyCheckIcon(btn)
+    HealLane.UpdateUnitResurrectionIcon(btn)
     if btn.hasAggro then
         local color = S.aggroColor or HealLane.DEFAULTS.aggroColor
         btn.aggro:SetBackdropBorderColor(color[1], color[2], color[3], 1)
@@ -218,6 +220,123 @@ local function SyncButtonLabels(btn)
         HealLane.UpdateUnitRoleIcon(btn)
     end
     HealLane.UpdateUnitRaidIcon(btn)
+    HealLane.UpdateUnitReadyCheckIcon(btn)
+end
+local function UnitGUIDString(unit)
+    if not unit or not UnitGUID then return nil end
+    local guid = UnitGUID(unit)
+    if HealLane.IsSecretValue(guid) or type(guid) ~= "string" then return nil end
+    return guid
+end
+local function IsExternalFriendlyUnit(unit)
+    return UnitExists(unit)
+        and UnitIsFriend("player", unit)
+        and not UnitInParty(unit)
+        and not UnitInRaid(unit)
+        and not UnitIsUnit(unit, "player")
+end
+local function IsFriendlyUnit(unit)
+    return UnitExists(unit)
+        and UnitIsFriend("player", unit)
+        and not UnitIsUnit(unit, "player")
+end
+local function IsSpecialUnitLast(unit)
+    if not HealLane.IsTrackedTemporaryToken or not HealLane.IsTrackedTemporaryToken(unit) then
+        return false
+    end
+    local guid = UnitGUIDString(unit)
+    local role = guid and HealLane.S and HealLane.S.roleOverrides
+        and HealLane.S.roleOverrides[guid]
+    return role ~= "TANK" and role ~= "HEALER"
+end
+function HealLane.IsTrackedTemporaryUnit(unit)
+    local trackedGUID = HealLane.trackedTempGUID
+    if not trackedGUID then return false end
+    local guid = UnitGUIDString(unit)
+    return guid ~= nil and guid == trackedGUID
+end
+function HealLane.IsTrackedTemporaryFocus(unit)
+    return unit == "focus" and HealLane.IsTrackedTemporaryUnit(unit)
+end
+function HealLane.IsTrackedTemporaryToken(unit)
+    return unit ~= nil and unit == HealLane.trackedTempToken
+        and HealLane.IsTrackedTemporaryUnit(unit)
+end
+function HealLane.GetTrackedTemporaryUnit()
+    local trackedGUID = HealLane.trackedTempGUID
+    if not trackedGUID or not HealLane.S or not HealLane.S.showTempTarget then return nil end
+    local method = HealLane.GetSpecialUnitMethod()
+    if HealLane.trackedTempMethod and HealLane.trackedTempMethod ~= method then
+        HealLane.trackedTempGUID = nil
+        HealLane.trackedTempToken = nil
+        HealLane.trackedTempMethod = nil
+        return nil
+    end
+    if method == "nameplate" then
+        if not HealLane.nameplateEventsSupported then return nil end
+        local unit = HealLane.FindNameplateUnit and HealLane.FindNameplateUnit(trackedGUID)
+        return unit and IsFriendlyUnit(unit) and unit or nil
+    end
+    if UnitGUIDString("focus") == trackedGUID and IsFriendlyUnit("focus") then
+        return "focus"
+    end
+    HealLane.trackedTempGUID = nil
+    HealLane.trackedTempToken = nil
+    HealLane.trackedTempMethod = nil
+    return nil
+end
+function HealLane.IsValidTrackedTemporaryUnit(unit)
+    local trackedUnit = HealLane.GetTrackedTemporaryUnit()
+    return trackedUnit ~= nil and unit == trackedUnit and IsFriendlyUnit(unit)
+end
+function HealLane.CanTrackTemporaryUnit(unit)
+    if not (HealLane.S and HealLane.S.showTempTarget and not InCombatLockdown()
+        and IsFriendlyUnit(unit)) then
+        return false
+    end
+    local guid = UnitGUIDString(unit)
+    if not guid then return false end
+    if HealLane.GetSpecialUnitMethod() == "nameplate" then
+        return HealLane.nameplateEventsSupported == true
+            and HealLane.FindNameplateUnit and HealLane.FindNameplateUnit(guid) ~= nil
+    end
+    return true
+end
+function HealLane.TrackTemporaryUnit(expectedGUID)
+    if not (HealLane.S and HealLane.S.showTempTarget and not InCombatLockdown()) then
+        return false, "Enable Show Temporary Target Frame and select a friendly unit out of combat."
+    end
+    local unit
+    if HealLane.GetSpecialUnitMethod() == "nameplate" then
+        if not HealLane.nameplateEventsSupported then
+            return false, "Nameplate tracking is unavailable on this client."
+        end
+        unit = HealLane.FindNameplateUnit and HealLane.FindNameplateUnit(expectedGUID)
+        if not unit then
+            return false, "The selected unit does not have an active nameplate."
+        end
+    else
+        unit = "focus"
+        if UnitGUIDString(unit) ~= expectedGUID then
+            return false, "The selected unit was not set as your focus."
+        end
+    end
+    if not IsFriendlyUnit(unit) or UnitGUIDString(unit) ~= expectedGUID then
+        return false, "The selected unit is no longer available."
+    end
+    HealLane.trackedTempGUID = expectedGUID
+    HealLane.trackedTempToken = unit
+    HealLane.trackedTempMethod = HealLane.GetSpecialUnitMethod()
+    HealLane.MarkOrderDirty()
+    HealLane.Refresh()
+    return true
+end
+function HealLane.UntrackTemporaryUnit()
+    HealLane.trackedTempGUID = nil
+    HealLane.trackedTempToken = nil
+    HealLane.trackedTempMethod = nil
+    HealLane.MarkOrderDirty()
+    HealLane.Refresh()
 end
 -- Combat-safe: only touches text/textures, never secure frame layout or attributes.
 function HealLane.SyncLabels()
@@ -242,7 +361,7 @@ function HealLane.Refresh()
     if sim > 0 then
         for i = 1, sim do list[i] = "sim" end
     elseif raid then
-        for i = 1, math.min(HealLane.NumRaid(), #HealLane.buttons) do
+        for i = 1, HealLane.NumRaid() do
             local unit = "raid" .. i
             if S.showPlayer or not UnitIsUnit(unit, "player") then list[#list + 1] = unit end
         end
@@ -253,13 +372,19 @@ function HealLane.Refresh()
     local cols = S.cols
     local roleColumns = cols
     local rolePositions, roleRowCount
-    if S.showTempTarget and UnitExists("target") and UnitIsFriend("player", "target") and not UnitInParty("target") and not UnitInRaid("target") and not UnitIsUnit("target", "player") then
+    local trackedUnit = S.showTempTarget and HealLane.GetTrackedTemporaryUnit()
+    HealLane.trackedTempToken = trackedUnit
+    if trackedUnit then
+        list[#list + 1] = trackedUnit
+    end
+    if S.showTempTarget and IsExternalFriendlyUnit("target")
+        and not (trackedUnit and UnitIsUnit(trackedUnit, "target")) then
         list[#list + 1] = "target"
     end
     local petList = {}
     if S.showPets and sim == 0 then
         local function AddPet(petUnit)
-            if #list + #petList < HealLane.MAX_UNITS and UnitExists(petUnit) then
+            if UnitExists(petUnit) then
                 petList[#petList + 1] = petUnit
             end
         end
@@ -286,6 +411,9 @@ function HealLane.Refresh()
     if not petsOrdered then
         if #list > 1 then
             table.sort(list, function(a, b)
+                local aTracked = IsSpecialUnitLast(a)
+                local bTracked = IsSpecialUnitLast(b)
+                if aTracked ~= bTracked then return not aTracked end
                 local nameA, nameB = UnitName(a), UnitName(b)
                 if HealLane.IsSecretValue(nameA) or HealLane.IsSecretValue(nameB)
                     or (nameA ~= nil and type(nameA) ~= "string")
@@ -296,18 +424,27 @@ function HealLane.Refresh()
             end)
         end
         for _, u in ipairs(petList) do list[#list + 1] = u end
+        local trackedIndex
+        for i, u in ipairs(list) do
+            if IsSpecialUnitLast(u) then
+                trackedIndex = i
+                break
+            end
+        end
+        if trackedIndex then
+            local trackedUnit = table.remove(list, trackedIndex)
+            list[#list + 1] = trackedUnit
+        end
     end
     HealLane.orderSignature = table.concat(list, ",")
     local realCount = #list
     if sim == 0 then
         local function AddSpare(token)
-            if #list < HealLane.MAX_UNITS and not UnitExists(token) then
+            if not UnitExists(token) then
                 list[#list + 1] = token
             end
         end
-        if raid then
-            for n = HealLane.NumRaid() + 1, HealLane.MAX_UNITS do AddSpare("raid" .. n) end
-        else
+        if not raid then
             for n = HealLane.NumParty() + 1, 4 do AddSpare("party" .. n) end
             if S.showPets then
                 AddSpare("pet")
@@ -315,7 +452,7 @@ function HealLane.Refresh()
             end
         end
     end
-    for i = 1, HealLane.MAX_UNITS do
+    for i = 1, math.max(#list, #HealLane.buttons) do
         local btn = HealLane.buttons[i] or HealLane.CreateUnitButton(i)
         local unit = list[i]
         if unit then
@@ -356,6 +493,10 @@ function HealLane.Refresh()
                 btn:SetPoint("TOPLEFT", HealLane.parentFrame, "TOPLEFT", xPos, yPos)
             end
             btn.isPet = type(unit) == "string" and unit:find("pet") ~= nil
+            btn.specialUnitGUID = S.showTempTarget
+                and HealLane.GetSpecialUnitMethod() == "nameplate"
+                and type(unit) == "string" and unit:match("^nameplate%d+$")
+                and HealLane.IsTrackedTemporaryUnit(unit) and HealLane.trackedTempGUID or nil
             if unit == "sim" then
                 btn.sim = i
                 btn.unit = "player"
@@ -364,6 +505,7 @@ function HealLane.Refresh()
                 if btn.tempTargetDriver then
                     UnregisterStateDriver(btn, "visibility")
                     btn.tempTargetDriver = nil
+                    btn.tempTargetDriverUnit = nil
                 end
                 if btn.watched then
                     UnregisterUnitWatch(btn)
@@ -373,24 +515,42 @@ function HealLane.Refresh()
                 HealLane.UpdateUnitRoleIcon(btn)
                 HealLane.UpdateUnitRaidIcon(btn)
                 HealLane.UpdateName(btn)
-            elseif unit == "target" then
+            elseif unit == "target" or (unit ~= nil and HealLane.IsTrackedTemporaryUnit(unit)
+                and (unit == "focus" or (type(unit) == "string" and unit:match("^nameplate%d+$")))) then
                 btn.sim = nil
-                btn.unit = "target"
-                btn:SetAttribute("unit", "target")
+                btn.unit = unit
+                btn:SetAttribute("unit", unit)
                 HealLane.ApplyClicks(btn)
+                if btn.tempTargetDriver and btn.tempTargetDriverUnit ~= unit then
+                    UnregisterStateDriver(btn, "visibility")
+                    btn.tempTargetDriver = nil
+                    btn.tempTargetDriverUnit = nil
+                end
                 if not btn.tempTargetDriver then
-                    RegisterStateDriver(btn, "visibility", "[@target,help] show; hide")
+                    RegisterStateDriver(btn, "visibility", "[@" .. unit .. ",help] show; hide")
                     btn.tempTargetDriver = true
+                    btn.tempTargetDriverUnit = unit
                 end
                 if btn.watched then
                     UnregisterUnitWatch(btn)
                     btn.watched = false
                 end
                 btn:Show()
+                if unit == "focus" or btn.specialUnitGUID then
+                    if HealLane.IsTank(unit) then
+                        btn.role = "TANK"
+                    elseif HealLane.IsHeal(unit) then
+                        btn.role = "HEALER"
+                    else
+                        btn.role = "DPS"
+                    end
+                    HealLane.UpdateUnitRoleIcon(btn)
+                end
                 HealLane.UpdateName(btn)
                 HealLane.UpdateUnitRaidIcon(btn)
             else
                 btn.sim = nil
+                btn.specialUnitGUID = nil
                 btn.unit = unit
                 btn.health = UnitHealth(btn.unit)
                 btn.max = UnitHealthMax(btn.unit)
@@ -401,6 +561,7 @@ function HealLane.Refresh()
                 if btn.tempTargetDriver then
                     UnregisterStateDriver(btn, "visibility")
                     btn.tempTargetDriver = nil
+                    btn.tempTargetDriverUnit = nil
                 end
                 if not btn.watched then
                     RegisterUnitWatch(btn)
@@ -429,22 +590,29 @@ function HealLane.Refresh()
                     HealLane.UpdateName(btn)
                 end
             end
+            if HealLane.UpdateUnitResurrectionIcon then
+                HealLane.UpdateUnitResurrectionIcon(btn)
+            end
             btn.shownName = nil
             btn.shownHpText = nil
         else
             btn.sim = nil
+            btn.specialUnitGUID = nil
             if btn.tempTargetDriver then
                 UnregisterStateDriver(btn, "visibility")
                 btn.tempTargetDriver = nil
+                btn.tempTargetDriverUnit = nil
             end
             if btn.watched then
                 UnregisterUnitWatch(btn)
                 btn.watched = false
             end
+            if btn.resurrectionIcon then btn.resurrectionIcon:Hide() end
             btn:Hide()
         end
     end
     HealLane.activeCount = realCount
+    if HealLane.UpdateSpecialUnitGuards then HealLane.UpdateSpecialUnitGuards(true) end
     local total = math.max(realCount, 1)
     local rows
     if rolePositions then

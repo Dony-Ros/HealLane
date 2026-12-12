@@ -331,6 +331,16 @@ function HealLane.CreateUnitButton(index)
     btn.raidTargetIcon:SetHeight(16)
     btn.raidTargetIcon:SetPoint("TOP", btn, "TOP", 0, -1)
     btn.raidTargetIcon:Hide()
+    btn.readyCheckIcon = btn.healthBar:CreateTexture(nil, "OVERLAY")
+    btn.readyCheckIcon:SetWidth(14)
+    btn.readyCheckIcon:SetHeight(14)
+    btn.readyCheckIcon:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1, 1)
+    btn.readyCheckIcon:Hide()
+    btn.resurrectionIcon = btn.healthBar:CreateTexture(nil, "OVERLAY")
+    btn.resurrectionIcon:SetSize(16, 16)
+    btn.resurrectionIcon:SetPoint("TOPLEFT", btn, "TOPLEFT", 2, -2)
+    btn.resurrectionIcon:SetTexture("Interface\\Icons\\Spell_Holy_Resurrection")
+    btn.resurrectionIcon:Hide()
     local resourceBar = CreateFrame("StatusBar", nil, btn)
     resourceBar:SetFrameLevel(btn.healthBar:GetFrameLevel() + 4)
     resourceBar:SetStatusBarTexture(HealLane.FLAT)
@@ -348,7 +358,9 @@ function HealLane.CreateUnitButton(index)
     textLayer:SetFrameLevel(btn:GetFrameLevel() + 20)
     textLayer:EnableMouse(false)
     btn.textLayer = textLayer
-    for _, region in ipairs({btn.font, btn.hpText, btn.roleIcon, btn.raidTargetIcon}) do
+    for _, region in ipairs({
+        btn.font, btn.hpText, btn.roleIcon, btn.raidTargetIcon, btn.readyCheckIcon, btn.resurrectionIcon,
+    }) do
         region:SetParent(textLayer)
     end
     local debuff = HealLane.CreateBackdropFrame("Frame", nil, btn)

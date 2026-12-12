@@ -15,9 +15,15 @@ HealLane.SORT_WITHIN_OPTIONS = {
 HealLane.SORT_FILL_OPTIONS = {
     { "down", "Down, then across" }, { "across", "Across, then down" },
 }
-local WITHIN_VALID, FILL_VALID = {}, {}
+HealLane.SORT_LAYOUT_OPTIONS = {
+    { "spread", "Spread" },
+    { "role_columns", "By role" },
+    { "continuous", "Continuous" },
+}
+local WITHIN_VALID, FILL_VALID, LAYOUT_VALID = {}, {}, {}
 for _, o in ipairs(HealLane.SORT_WITHIN_OPTIONS) do WITHIN_VALID[o[1]] = true end
 for _, o in ipairs(HealLane.SORT_FILL_OPTIONS) do FILL_VALID[o[1]] = true end
+for _, o in ipairs(HealLane.SORT_LAYOUT_OPTIONS) do LAYOUT_VALID[o[1]] = true end
 function HealLane.GetSortOrder()
     local S = HealLane.S
     local out, seen = {}, {}
@@ -48,14 +54,25 @@ function HealLane.GetSortFill()
     local v = HealLane.S.sortFill
     return FILL_VALID[v] and v or "down"
 end
+function HealLane.GetRoleLayoutMode()
+    local v = HealLane.S.roleLayoutMode
+    return LAYOUT_VALID[v] and v or "continuous"
+end
 function HealLane.ResetSorting()
     local S = HealLane.S
-    S.sortOrder, S.sortWithin, S.sortFill, S.sortReverse = nil, nil, nil, nil
+    S.sortOrder, S.sortWithin, S.sortFill, S.sortReverse, S.roleLayoutMode = nil, nil, nil, nil, nil
     S.sortByRole = HealLane.DEFAULTS.sortByRole
     orderCacheDirty = true
 end
 local function Classify(u, simIndex, simTotal)
     if u == "target" then return "TARGET" end
+    if HealLane.IsTrackedTemporaryToken and HealLane.IsTrackedTemporaryToken(u) then
+        local guid = UnitGUID(u)
+        local role = not HealLane.IsSecretValue(guid)
+            and HealLane.S.roleOverrides and HealLane.S.roleOverrides[guid]
+        if role == "TANK" or role == "HEALER" then return role end
+        return "TARGET"
+    end
     if type(u) == "string" and u:find("pet") then return "PETS" end
     if u == "sim" then
         local role = HealLane.SimRole(simIndex, simTotal)
@@ -170,6 +187,69 @@ local function Arrange(segments, cols, fill)
     end
     return sorted, positions, rowCount, math.max(usedColumns, 1)
 end
+local function Flatten(segments)
+    local sequence = {}
+    for _, segment in ipairs(segments) do
+        for _, unit in ipairs(segment) do sequence[#sequence + 1] = unit end
+    end
+    return sequence
+end
+local function ArrangeSpread(segments, cols)
+    local sorted, positions = {}, {}
+    local rowOffset, usedColumns = 0, 1
+    for _, segment in ipairs(segments) do
+        local count = #segment
+        for i, unit in ipairs(segment) do
+            sorted[#sorted + 1] = unit
+            positions[#sorted] = {
+                row = rowOffset + math.floor((i - 1) / cols),
+                col = (i - 1) % cols,
+            }
+        end
+        if count > 0 then
+            rowOffset = rowOffset + math.ceil(count / cols)
+            usedColumns = math.max(usedColumns, math.min(count, cols))
+        end
+    end
+    return sorted, positions, math.max(rowOffset, 1), usedColumns
+end
+local function ArrangeRoleColumns(byCat, cols)
+    local columns = {}
+    for _, role in ipairs(HealLane.GetSortOrder()) do
+        if role ~= "BREAK" then
+            local units = byCat[role] or {}
+            if #units > 0 then
+                local column = math.min(#columns + 1, cols)
+                columns[column] = columns[column] or {}
+                for _, unit in ipairs(units) do
+                    columns[column][#columns[column] + 1] = unit
+                end
+            end
+        end
+    end
+    local sorted, positions = {}, {}
+    local rowCount = 1
+    for columnIndex, units in ipairs(columns) do
+        rowCount = math.max(rowCount, #units)
+        for row, unit in ipairs(units) do
+            sorted[#sorted + 1] = unit
+            positions[#sorted] = { row = row - 1, col = columnIndex - 1 }
+        end
+    end
+    return sorted, positions, rowCount, math.max(#columns, 1)
+end
+local function ArrangeByMode(byCat, cols)
+    cols = math.max(math.floor(tonumber(cols) or 1), 1)
+    local mode = HealLane.GetRoleLayoutMode()
+    if mode == "role_columns" then
+        return ArrangeRoleColumns(byCat, cols)
+    end
+    local segments = Segments(HealLane.GetSortOrder(), byCat)
+    if mode == "spread" then
+        return ArrangeSpread(segments, cols)
+    end
+    return Arrange({ Flatten(segments) }, cols, HealLane.GetSortFill())
+end
 local function BuildOrder(list, raid, cols)
     local S = HealLane.S
     local simTotal = 0
@@ -192,7 +272,7 @@ local function BuildOrder(list, raid, cols)
         for i, it in ipairs(items) do units[i] = it.unit end
         byCat[key] = units
     end
-    return Arrange(Segments(HealLane.GetSortOrder(), byCat), cols, HealLane.GetSortFill())
+    return ArrangeByMode(byCat, cols)
 end
 function HealLane.SortPreview(counts, cols)
     local byCat = {}
@@ -201,7 +281,7 @@ function HealLane.SortPreview(counts, cols)
         for i = 1, counts[key] or 0 do items[i] = key end
         byCat[key] = items
     end
-    return Arrange(Segments(HealLane.GetSortOrder(), byCat), cols, HealLane.GetSortFill())
+    return ArrangeByMode(byCat, cols)
 end
 local function ExtraKey(list, mode)
     local parts = {}
